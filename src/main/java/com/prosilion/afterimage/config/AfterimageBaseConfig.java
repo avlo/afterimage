@@ -5,6 +5,7 @@ import com.prosilion.afterimage.config.web.EventApiNoAuthUi;
 import com.prosilion.afterimage.config.web.ReqApiAuthUi;
 import com.prosilion.afterimage.config.web.ReqApiNoAuthUi;
 import com.prosilion.afterimage.enums.AfterimageKindType;
+import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.afterimage.service.event.plugin.AfterimageRelaySetsEventKindPlugin;
 import com.prosilion.afterimage.service.event.plugin.SuperconductorSearchRelaysListEventKindPlugin;
 import com.prosilion.afterimage.service.event.plugin.sc.BadgeAwardReputationEventKindTypePlugin;
@@ -163,37 +164,46 @@ public abstract class AfterimageBaseConfig {
   }
 
   @Bean
-  SuperconductorSearchRelaysListEventKindPlugin superconductorSearchRelaysListEventKindPlugin(
+  MutedRelaysService mutedRelaysService(
      @NonNull String superconductorRelayUrl,
      @NonNull Identity afterimageInstanceIdentity,
-     @NonNull RedisCacheService redisCacheService,
-     @NonNull EventPlugin eventPlugin,
-     @NonNull UniversalVoteEventKindPlugin universalVoteEventKindPlugin,
+     @NonNull CacheServiceIF cacheServiceIF,
      @NonNull DeleteEventServiceIF deleteEventServiceIF) {
-    return new SuperconductorSearchRelaysListEventKindPlugin(
+    return new MutedRelaysService(
        superconductorRelayUrl,
        afterimageInstanceIdentity,
-       redisCacheService,
-       eventPlugin,
-       universalVoteEventKindPlugin,
+       cacheServiceIF,
        deleteEventServiceIF);
   }
 
   @Bean
+  SuperconductorSearchRelaysListEventKindPlugin superconductorSearchRelaysListEventKindPlugin(
+     @NonNull Identity afterimageInstanceIdentity,
+     @NonNull RedisCacheService redisCacheService,
+     @NonNull EventPlugin eventPlugin,
+     @NonNull UniversalVoteEventKindPlugin universalVoteEventKindPlugin,
+     @NonNull MutedRelaysService mutedRelaysService) {
+    return new SuperconductorSearchRelaysListEventKindPlugin(
+       afterimageInstanceIdentity,
+       redisCacheService,
+       eventPlugin,
+       universalVoteEventKindPlugin,
+       mutedRelaysService);
+  }
+
+  @Bean
   AfterimageRelaySetsEventKindPlugin afterimageRelaySetsEventKindPlugin(
-     @NonNull String superconductorRelayUrl,
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull RedisCacheService redisCacheService,
      @NonNull EventPlugin eventPlugin,
      @NonNull FollowSetsEventKindPlugin followSetsEventKindPlugin,
-     @NonNull DeleteEventServiceIF deleteEventServiceIF) {
+     @NonNull MutedRelaysService mutedRelaysService) {
     return new AfterimageRelaySetsEventKindPlugin(
-       superconductorRelayUrl,
        afterimageInstanceIdentity,
        redisCacheService,
        eventPlugin,
        followSetsEventKindPlugin,
-       deleteEventServiceIF);
+       mutedRelaysService);
   }
 
   @Bean
