@@ -42,7 +42,12 @@ public class RelaySetsIT extends AbstractDockerRelayIT {
   private final String afterimageRelayUrlThree;
 
   @Autowired
-  public RelaySetsIT(@NonNull Identity afterimageInstanceIdentity, @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl, @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo, @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrlThree, CacheServiceIF cacheServiceIF) throws InterruptedException {
+  public RelaySetsIT(
+     @NonNull Identity afterimageInstanceIdentity,
+     @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
+     @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
+     @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrlThree,
+     CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
   }

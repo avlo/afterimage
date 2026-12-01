@@ -2,7 +2,6 @@ package com.prosilion.afterimage.service.reactive;
 
 import com.prosilion.afterimage.config.ScOneAimgOneTestConfig;
 import com.prosilion.afterimage.enums.AfterimageKindType;
-import static com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayCrossIdeIT.SUPERCONDUCTOR_DOCKER_RELAY;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
