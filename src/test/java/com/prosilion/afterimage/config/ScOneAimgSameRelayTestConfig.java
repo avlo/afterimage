@@ -1,17 +1,16 @@
 package com.prosilion.afterimage.config;
 
 import io.github.tobi.laa.spring.boot.embedded.redis.standalone.EmbeddedRedisStandalone;
-import java.io.File;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.io.File;
+
 @Testcontainers
 @EmbeddedRedisStandalone
-@Slf4j
 public class ScOneAimgSameRelayTestConfig extends ContainerTestConfig {
 
   @Bean

@@ -1,5 +1,6 @@
 package com.prosilion.afterimage.service.reactive;
 
+import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR_AFTERIMAGE;
 import com.prosilion.afterimage.config.ScOneAimgSameRelayTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractWithRelaysTagIT;
 import com.prosilion.nostr.NostrException;
@@ -14,8 +15,6 @@ import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
-import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR_AFTERIMAGE;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 /**
  * test name "SearchRelaysListRelaySetsSameRelay" means:
