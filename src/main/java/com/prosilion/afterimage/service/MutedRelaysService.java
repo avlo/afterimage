@@ -1,10 +1,12 @@
 package com.prosilion.afterimage.service;
 
 import com.prosilion.afterimage.event.MutedRelaySetsEvent;
-import com.prosilion.afterimage.event.MutedSearchRelaysEvent;
+import com.prosilion.afterimage.event.MutedSearchRelaysListEvent;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.DeletionEvent;
 import com.prosilion.nostr.event.EventIF;
+import com.prosilion.nostr.event.GenericEventRecord;
+import com.prosilion.nostr.event.RelaySetsEvent;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
@@ -22,6 +24,7 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -48,18 +51,24 @@ public class MutedRelaysService {
   }
 
   public Set<Relay> filterLocalAndUpstreamSearchRelays(@NonNull Set<Relay> relaysToReferenceCheck) {
-    return relaysToReferenceCheck.stream()
+    Set<Relay> collect = relaysToReferenceCheck.stream()
        .map(relay ->
-          Stream.concat(
-                remoteAbstractTagService.sendRemoteReq(
-                   relay.getUrl(), getLocalFilters()).stream(),
-                remoteAbstractTagService.sendRemoteReq(
-                   relay.getUrl(), getUpstreamFilters()).stream())
-             .map(SearchRelaysListEvent::new)
-             .map(SearchRelaysListEvent::getRelaysTag)
-             .map(RelaysTag::getRelays)
-             .flatMap(Collection::stream).collect(Collectors.toSet()))
+       {
+         List<GenericEventRecord> genericEventRecords = remoteAbstractTagService.sendRemoteReq(
+            relay.getUrl(), getLocalFilters());
+         List<GenericEventRecord> genericEventRecords1 = remoteAbstractTagService.sendRemoteReq(
+            relay.getUrl(), getUpstreamFilters());
+         Set<Relay> collect1 = Stream.concat(
+               genericEventRecords.stream(),
+               genericEventRecords1.stream())
+            .map(SearchRelaysListEvent::new)
+            .map(SearchRelaysListEvent::getRelaysTag)
+            .map(RelaysTag::getRelays)
+            .flatMap(Collection::stream).collect(Collectors.toSet());
+         return collect1;
+       })
        .flatMap(Collection::stream).collect(Collectors.toSet());
+    return collect;
   }
 
   public void delete(EventIF eventIF, String content) {
@@ -100,12 +109,17 @@ public class MutedRelaysService {
        .map(SearchRelaysListEvent::new).findFirst();
   }
 
-  public Optional<MutedSearchRelaysEvent> getLocalMutedSearchRelaysEvent() {
+  public Optional<RelaySetsEvent> getLocalRelaySetsList() {
+    return cacheServiceIF.getByKind(getRelaySetsEventKind()).stream()
+       .map(RelaySetsEvent::new).findFirst();
+  }
+
+  public Optional<MutedSearchRelaysListEvent> getLocalMutedSearchRelaysEvent() {
     return cacheServiceIF.getByKind(getBlockedRelaysListEventKind()).stream()
        .filter(event ->
           event.requireFirstTag(KindTag.class).getKind()
              .equals(getSearchRelaysListEventKind()))
-       .map(MutedSearchRelaysEvent::new).findFirst();
+       .map(MutedSearchRelaysListEvent::new).findFirst();
   }
 
   public Optional<MutedRelaySetsEvent> getLocalMutedRelaySetsEvent() {
@@ -128,5 +142,12 @@ public class MutedRelaysService {
        Kind.BLOCKED_RELAYS_LIST.getValue(),
        Kind.BLOCKED_RELAYS_LIST.getName().toUpperCase());
     return Kind.BLOCKED_RELAYS_LIST;
+  }
+
+  public Kind getRelaySetsEventKind() {
+    log.debug("getKind Kind[{}]: {}",
+       Kind.RELAY_SETS.getValue(),
+       Kind.RELAY_SETS.getName().toUpperCase());
+    return Kind.RELAY_SETS;
   }
 }

@@ -10,22 +10,22 @@ import lombok.NonNull;
 
 import java.util.List;
 
-public class MutedSearchRelaysEvent extends AbstractMutedRelayEvent {
+public class MutedSearchRelaysListEvent extends AbstractMutedRelayEvent {
   public static final String DEFAULT_CONTENT = "MutedSearchRelaysEvent";
 
-  public MutedSearchRelaysEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags) throws NostrException {
+  public MutedSearchRelaysListEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags) throws NostrException {
     this(identity, relaysTags, List.of(), DEFAULT_CONTENT);
   }
 
-  public MutedSearchRelaysEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags, @NonNull String content) throws NostrException {
+  public MutedSearchRelaysListEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags, @NonNull String content) throws NostrException {
     this(identity, relaysTags, List.of(), content);
   }
 
-  public MutedSearchRelaysEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags, @NonNull List<BaseTag> baseTags, @NonNull String content) throws NostrException {
+  public MutedSearchRelaysListEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags, @NonNull List<BaseTag> baseTags, @NonNull String content) throws NostrException {
     super(identity, relaysTags, Kind.RELAY_SETS, baseTags, content);
   }
 
-  public MutedSearchRelaysEvent(@NonNull GenericEventRecord genericEventRecord) {
+  public MutedSearchRelaysListEvent(@NonNull GenericEventRecord genericEventRecord) {
     super(genericEventRecord);
   }
 }
