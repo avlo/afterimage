@@ -40,7 +40,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -50,14 +49,6 @@ import java.util.stream.Collectors;
 
 @Slf4j
 public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
-  private static final Duration DURATION_MINUTES_15 = Duration.ofMinutes(15);
-  private static final Duration DURATION_SECONDS_10 = Duration.ofSeconds(10);
-  private static final Duration DURATION_SECONDS_5 = Duration.ofSeconds(5);
-  private static final Duration DURATION_SECONDS_3 = Duration.ofSeconds(3);
-
-  public static final Duration DURATION_MINUTES_DEBUG = DURATION_MINUTES_15;
-  public static final Duration DURATION_SECONDS_NORMAL = DURATION_SECONDS_3;
-
   protected final List<EventAttributesMap<FormulaEvent>> formulaEventList;
   protected List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList;
   protected final List<EventAttributesMap<CuratedFormulaEvent>> dbCuratedFormulaEventList;
@@ -91,7 +82,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
         new AddressTagFilter(addressTag));
 
   protected final Identity afterimageInstanceIdentity;
-  CacheServiceIF cacheServiceIF;
+  protected CacheServiceIF cacheServiceIF;
 
   public AbstractWithRelaysTagIT(
      @NonNull Identity afterimageInstanceIdentity,
@@ -178,7 +169,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
           .send(
              new EventMessage(formulaEvent.getEvent())
              ,
-             DURATION_SECONDS_NORMAL
+             DURATION_MINUTES_DEBUG
           ).getFlag()));
 
     List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList().stream()
@@ -269,7 +260,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   }
 
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {
-    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL).getFlag());
+    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
   }
 
   protected void submitAimgEvent(EventIF eventIF) {

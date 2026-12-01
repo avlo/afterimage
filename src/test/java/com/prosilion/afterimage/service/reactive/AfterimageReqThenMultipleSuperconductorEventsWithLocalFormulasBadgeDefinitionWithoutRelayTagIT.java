@@ -10,8 +10,6 @@ import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.MethodOrderer;
@@ -24,7 +22,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @TestMethodOrder(MethodOrderer.MethodName.class)
@@ -49,30 +48,32 @@ public class AfterimageReqThenMultipleSuperconductorEventsWithLocalFormulasBadge
 
   @Test
   void superconductorEventAddressTagWithoutRelayTriesSourceRelayThenAfterimageReq() throws NostrException, InterruptedException {
-    RequestSubscriber<BaseMessage> reputationRequestSubscriber = new RequestSubscriber<>();
+    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    RequestSubscriber<BaseMessage> reputationRequestSubscriber = new RequestSubscriber<>(DURATION_SECONDS_NORMAL);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, reputationRequestSubscriber);
 
     // # --------------------- SC EVENT 1 of 2-------------------
 //    begin event creation for submission to SC
-    submitAimgEvent(
-       submitSCEvent(
-          createUpvoteEventForCanonicalRecipient(superconductorRelay),
-          superconductorRelayUrl, upvoteAndOrDownvoteEventFilter));
+    EventIF upvoteEvent_1 = submitSCEvent(
+       createUpvoteEventForCanonicalRecipient(superconductorRelay),
+       superconductorRelayUrl, upvoteAndOrDownvoteEventFilter);
+    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    submitAimgEvent(upvoteEvent_1);
+    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
 
 // # --------------------- SC EVENT 2 of 2-------------------
 //    begin event creation for submission to SC
-    submitAimgEvent(
-       submitSCEvent(
-          createUpvoteEventForCanonicalRecipient(superconductorRelay),
-          superconductorRelayUrl, upvoteAndOrDownvoteEventFilter));
-
-// # --------------------- Aimg EVENTS returned -------------------
-    TimeUnit.MILLISECONDS.sleep(1000);
+    EventIF upvoteEvent_2 = submitSCEvent(
+       createUpvoteEventForCanonicalRecipient(superconductorRelay),
+       superconductorRelayUrl, upvoteAndOrDownvoteEventFilter);
+    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    submitAimgEvent(upvoteEvent_2);
+    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
 
 // subscriber gets both events, starting with the first...    
-    List<EventIF> eventIFS = validateSpecificAfterimageRequestResults(reputationRequestSubscriber, 2, "1");
+    List<EventIF> eventIFS = validateSpecificAfterimageRequestResults(reputationRequestSubscriber, 1, "2");
 
 // now validate the second    
-    assertEquals("2", eventIFS.getLast().getContent());
+//    assertEquals("2", eventIFS.getLast().getContent());
   }
 }

@@ -1,6 +1,7 @@
 package com.prosilion.afterimage.service.reactive;
 
 import com.prosilion.afterimage.config.ScOneAimgTwoTestConfig;
+import static com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayCrossIdeIT.SUPERCONDUCTOR_DOCKER_RELAY;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;

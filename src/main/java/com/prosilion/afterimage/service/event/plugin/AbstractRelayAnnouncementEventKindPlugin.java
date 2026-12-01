@@ -1,14 +1,19 @@
 package com.prosilion.afterimage.service.event.plugin;
 
 import com.prosilion.afterimage.InvalidKindException;
+import com.prosilion.afterimage.event.MutedRelaySetsEvent;
+import com.prosilion.afterimage.event.MutedSearchRelaysListEvent;
 import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.afterimage.service.proxy.RelayMeshProxy;
 import com.prosilion.nostr.enums.Kind;
+import com.prosilion.nostr.event.AbstractRelaysListEvent;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;
+import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
+import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -58,15 +63,15 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
        event.getKind().equals(getKind()),
        event.getKind().getName(), List.of(getKind().getName()));
 
-    Optional<RelaysTag> relaysTag = filterUpstreamRelayListEvents(event.requireFirstTag(RelaysTag.class));
+    Set<Relay> relaysTagRelays = event.requireFirstTag(RelaysTag.class).getRelays();
 
-    Set<Relay> existingKnownRelays = getRelaysTagByKind().stream()
-       .map(RelaysTag::getRelays)
-       .flatMap(Collection::stream)
+    Set<Relay> existingKnownRelays = mutedRelaysService.getLocalRelaySetsList().stream()
+       .map(EventIF::getRelayTag)
+       .flatMap(Optional::stream)
+       .map(RelayTag::getRelay)
        .collect(Collectors.toSet());
 
-    Set<Relay> uniqueNewRelays = relaysTag.map(RelaysTag::getRelays).stream()
-       .flatMap(Collection::stream)
+    Set<Relay> uniqueNewRelays = relaysTagRelays.stream()
        .filter(incomingEventRelayTagRelay ->
           !existingKnownRelays.contains(incomingEventRelayTagRelay))
        .collect(Collectors.toSet());
@@ -95,6 +100,42 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
     return genericEventRecord;
   }
 
+  public Optional<RelaysTag> filterOutUpstreamSearchRelayListEvents(@NonNull RelaysTag remoteRelaysTag) {
+    Optional<SearchRelaysListEvent> localSearchRelaysListOpt = mutedRelaysService.getLocalSearchRelaysList();
+    Optional<MutedSearchRelaysListEvent> localMutedSearchRelaysListEventOpt = mutedRelaysService.getLocalMutedSearchRelaysEvent();
+    Optional<RelaysTag> localMutedSearchRelaysListEventRelaysTagOpt = localMutedSearchRelaysListEventOpt.map(AbstractRelaysListEvent::getRelaysTag);
+
+    Optional<Set<Relay>> localMutedSearchRelaysListEventRelaysOpt = localMutedSearchRelaysListEventRelaysTagOpt
+       .map(RelaysTag::getRelays);
+
+    Optional<Set<Relay>> localSearchRelaysListEventRelaysOpt = localSearchRelaysListOpt
+       .map(SearchRelaysListEvent::getRelaysTag)
+       .map(RelaysTag::getRelays);
+
+    Set<Relay> relaysToReferenceCheck = remoteRelaysTag.getRelays().stream()
+       .filter(relay -> localMutedSearchRelaysListEventRelaysOpt
+          .map(setRelay ->
+             !setRelay.contains(relay))
+          .or(() ->
+             localSearchRelaysListEventRelaysOpt
+                .map(setRelay ->
+                   !setRelay.contains(relay)))
+          .orElse(true))
+       .collect(Collectors.toSet());
+
+    Set<Relay> remoteRelaysToLocallyMute = mutedRelaysService.filterLocalAndUpstreamSearchRelays(relaysToReferenceCheck);
+
+    if (!remoteRelaysToLocallyMute.isEmpty()) {
+      RelaysTag relaysTag = new RelaysTag(remoteRelaysToLocallyMute);
+//      TODO: consider whether/not to re-add delete
+//      localMutedSearchRelaysListEventRelaysTagOpt.ifPresent(blockedRelaysListEvent ->
+//         delete(blockedRelaysListEvent, "AfterimageRelaySetsEventKindPlugin update BlockedRelaysListEvent"));
+      cacheServiceIF.save(new MutedSearchRelaysListEvent(aImgIdentity, relaysTag));
+      return Optional.of(relaysTag);
+    }
+    return Optional.empty();
+  }
+
   protected void delete(EventIF eventIF, String content) {
     mutedRelaysService.delete(eventIF, content);
   }
@@ -104,8 +145,4 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
   abstract public Kind getKind();
 
   abstract protected BaseEvent createEvent(@NonNull Identity identity, @NonNull Set<Relay> uniqueNewRelays);
-
-  abstract public Optional<RelaysTag> filterUpstreamRelayListEvents(@NonNull RelaysTag remoteRelaysTag);
-
-  abstract protected Optional<RelaysTag> getRelaysTagByKind();
 }

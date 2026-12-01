@@ -3,7 +3,6 @@ package com.prosilion.afterimage.service.reactive;
 import com.prosilion.afterimage.config.RxRCrossIdeTestConfig;
 import com.prosilion.afterimage.enums.AfterimageKindType;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayCrossIdeIT;
-import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BaseEvent;
@@ -26,9 +25,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
-import java.time.Duration;
-import java.util.concurrent.TimeUnit;
-
 @Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
@@ -44,7 +40,7 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
   public static final String appTwoHost = "localhost";
   public static final String appTwoPort = ":5556";
   public static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + appTwoHost + appTwoPort);
-  
+
   private final String afterimageRelayUrlThreeIsLocal;
 
   @Autowired
@@ -54,7 +50,7 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
      @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
      @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrl,
      CacheServiceIF cacheServiceIF) throws InterruptedException {
-     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
+    super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlThreeIsLocal = afterimageRelayUrl;
 //    this.afterimageRelayUrlThree = "ws://localhost:5556";
   }
@@ -70,50 +66,36 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
        EventAttributesMap.asEventList(this.dbCuratedFormulaEventList));
   }
 
+  private RequestSubscriber<BaseMessage> createAImgEventSubscriber() {
+    return new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+  }
+
   @Test
   void testFollowSetsEvent() throws InterruptedException {
-    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
-    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    waitPause();
+    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = createAImgEventSubscriber();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    waitPause();
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
 
-//    boolean manualVal = false;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent_WithDuration(
        createRelaysSetsEventMessage(), afterimageRelayUrlThreeIsLocal);
 
-//    manualVal = true;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
-    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
-    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    waitPause();
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = createAImgEventSubscriber();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_A);
 
-//    manualVal = false;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
+    waitPause();
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
 
-//    manualVal = false;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
-    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = createAImgEventSubscriber();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_B);
 
-//    manualVal = false;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
+    waitPause();
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "1");
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
@@ -123,40 +105,53 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
        superconductorRelayUrl,
        scUpvoteAndOrDownvoteEventFilter);
 
-//    manualVal = true;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
-    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    waitPause();
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "2");
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "2");
 
-    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = createAImgEventSubscriber();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_C);
 
-//    manualVal = true;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
+    waitPause();
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "2");
-//
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
-    
+
 // monitor tmux before submitting below event to see if sleep 5 seconds is low/high    
     submitSCEvent(
        badgeAwardUpvoteEvent_3,
        superconductorRelayUrl,
        scUpvoteAndOrDownvoteEventFilter);
 
-//    manualVal = true;
-//    while (manualVal) {
-//      TimeUnit.MILLISECONDS.sleep(2000);
-//    }
-    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    waitPause();
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "3");
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "3");
+
+    submitRelayEvent_WithDuration(
+       createSearchRelaysListEventMessageAbstractDockerRelay(),
+       afterimageRelayUrlThreeIsLocal);
+
+    waitPause();
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_D = createAImgEventSubscriber();
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_D);
+
+    waitPause();
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, "3");
+    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_4 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+
+// monitor tmux before submitting below event to see if sleep 5 seconds is low/high
+// ************** activate both local & aImg5556 breakpoints    
+    submitSCEvent(
+       badgeAwardUpvoteEvent_4,
+       superconductorRelayUrl,
+       scUpvoteAndOrDownvoteEventFilter);
+
+    waitPause();
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "4");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "4");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "4");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, "4");
   }
 
   private BaseEvent createRelaysSetsEventMessage() {

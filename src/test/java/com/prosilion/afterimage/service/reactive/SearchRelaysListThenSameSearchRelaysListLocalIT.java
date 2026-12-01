@@ -65,10 +65,7 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
     submitRelayEvent_WithDuration(
        searchRelaysListEventMessageSameRelay,
        afterimageRelayUrl);
-    boolean manualVal = false;
-    while (manualVal) {
-      TimeUnit.MILLISECONDS.sleep(2000);
-    }
+    waitPause();
   }
 
   protected Relay getAfterimageRelay() {
@@ -113,20 +110,13 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
        searchRelaysListEventMessageSameRelay,
        afterimageRelayUrl);
 
-    boolean manualVal = false;
-    while (manualVal) {
-      TimeUnit.MILLISECONDS.sleep(2000);
-    }
+    waitPause();
 //  intro 2nd subscriber    
     RequestSubscriber<BaseMessage> subscriber_2 = new RequestSubscriber<>(Duration.ofSeconds(10));
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_2);
     validateSpecificAfterimageRequestResults(subscriber_2, 1, "2");
 
-    manualVal = false;
-    while (manualVal) {
-      TimeUnit.MILLISECONDS.sleep(2000);
-    }
-    
+    waitPause();
     BadgeAwardCanonicalEvent badgeAwardDownvoteEvent = createDownvoteEventForCanonicalRecipient(new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555"));
 
     submitRelayEvent_WithDuration(badgeAwardDownvoteEvent, superconductorRelayUrl);

@@ -1,6 +1,8 @@
 package com.prosilion.afterimage.service.reactive.abstracts;
 
 import com.prosilion.afterimage.enums.AfterimageKindType;
+import static com.prosilion.afterimage.service.reactive.RelaySetsIT.AFTERIMAGE_TWO_RELAY;
+import static com.prosilion.afterimage.service.reactive.RelaySetsIT.SUPERCONDUCTOR_DOCKER_RELAY;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
@@ -8,23 +10,17 @@ import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.FormulaEvent;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
-import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
-import static com.prosilion.afterimage.config.ContainerTestConfig.AFTERIMAGE_APP_TWO;
-import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR_AFTERIMAGE;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
-  protected static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
-  protected static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556");
-
   protected final String superconductorRelayUrl;
   protected final String afterimageRelayUrlTwo;
 

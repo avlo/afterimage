@@ -59,15 +59,20 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingVoteEvent, @NonNull Relay fromRelay) {
     log.info("processIncomingEvent(incomingVoteEvent)\n{}", incomingVoteEvent.createPrettyPrintJson());
 
-    Optional<CuratedBadgeAwardCanonicalEvent> curatedBadgeAwardCanonicalEventOpt =
-       cacheCuratedBadgeAwardCanonicalEventService.getByDirect(
-          new EventTag(
-             incomingVoteEvent.getId(),
-             incomingVoteEvent.findFirstTag(RelayTag.class).map(RelayTag::getRelay).map(Relay::getUrl).orElse(fromRelay.getUrl())));
+    if (cacheServiceIF.getEventByEventId(incomingVoteEvent.getId()).isPresent()) {
+      log.info("return already existing identical incomingVoteEvent");
+      return Optional.of(incomingVoteEvent.asGenericEventRecord());
+    }
 
-    if (curatedBadgeAwardCanonicalEventOpt.isPresent()) {
-      log.debug("curatedBadgeAwardCanonicalEvent exists, returning existing FollowSetsEvent");
-      return cacheFollowSetsEventService.getBy(incomingVoteEvent.getTypeSpecificTags(PubKeyTag.class).getFirst()).stream().findFirst().map(EventIF::asGenericEventRecord);
+    Optional<GenericEventRecord> existingVoteEvent = cacheServiceIF.getEventsByKindAndPubKeyTagAndEventTag(
+       Kind.CURATION_SETS_BADGE_AWARD_EVENT,
+       incomingVoteEvent.requireFirstTag(PubKeyTag.class),
+       new EventTag(
+          incomingVoteEvent.getId(),
+          incomingVoteEvent.findFirstTag(RelayTag.class).map(RelayTag::getRelay).map(Relay::getUrl).orElse(fromRelay.getUrl()))).stream().findFirst();
+    if (existingVoteEvent.isPresent()) {
+      log.debug("returning existing matching voteEvent");
+      return Optional.of(incomingVoteEvent.asGenericEventRecord());
     }
 
     AddressTag suppliedAddressTag = incomingVoteEvent.requireFirstTag(AddressTag.class);

@@ -222,7 +222,7 @@ public abstract class AbstractWithRelaysTagCrossIdeIT extends BaseTestFixtures {
 
   protected EventIF submitSCEvent(BaseEvent event, String url, Filters filters) {
 //  submit first Event to superconductor
-    submitRelayEvent(event, url);
+    submitRelayEvent_WithDuration(event, url);
 //  sanity check event submissions processed by superconductor
 //    List<BaseMessage> baseMessages = new NostrSingleRequestService().send(
 //       createSuperconductorReqMessageEvent(generateRandomHex64String(), filters), url);
@@ -466,7 +466,7 @@ public abstract class AbstractWithRelaysTagCrossIdeIT extends BaseTestFixtures {
   }
 
   protected List<EventIF> validateSpecificAfterimageRequestResults(List<EventIF> events, int count, String expectedScore) {
-//    validateCount(events, count);
+    validateCount(events, count);
     log.info("INFO IS ON");
     log.debug("DEBUG IS ON");
     log.debug("score via natural returned order: [{}]", events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
