@@ -4,7 +4,6 @@ import com.prosilion.afterimage.config.ScOneAimgOneTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.RelaySetsEvent;
-import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
@@ -33,12 +32,6 @@ import java.util.concurrent.TimeUnit;
    "afterimage.relay.url.three=ws://172.17.0.1:5556"
 })
 public class RelaySetsIT extends AbstractDockerRelayIT {
-  public static final String AFTERIMAGE_APP_TWO = "172.19.0.5";
-  public static final String SUPERCONDUCTOR_AFTERIMAGE = "172.17.0.1";
-
-  public static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
-  public static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556");
-
   private final String afterimageRelayUrlThree;
 
   @Autowired
