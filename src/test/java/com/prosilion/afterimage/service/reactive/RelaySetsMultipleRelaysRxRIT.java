@@ -30,18 +30,9 @@ import java.util.concurrent.TimeUnit;
 @ActiveProfiles("test")
 @Import(ScOneAimgOneTestConfig.class)
 @TestPropertySource(properties = {
-   "superconductor.event.curation.active=true",
-   "superconductor.relay.url=ws://172.17.0.1:5555",
-   "afterimage.relay.url.two=ws://172.19.0.5:5556",
-   "afterimage.relay.url.three=ws://172.17.0.1:5556"
+   "superconductor.event.curation.active=true"
 })
 public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
-  public static final String AFTERIMAGE_APP_TWO = "172.19.0.5";
-  public static final String SUPERCONDUCTOR_AFTERIMAGE = "172.17.0.1";
-
-  public static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
-  public static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556");
-
   private final String afterimageRelayUrlThree;
 
   @Autowired
@@ -54,17 +45,6 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
 //    this.afterimageRelayUrlThree = "ws://localhost:5556";
-  }
-
-  @Override
-  protected BadgeDefinitionReputationEvent createBadgeDefinitionReputationEvent() {
-    return new BadgeDefinitionReputationEvent(
-       repDefnCreator,
-       afterimageInstanceIdentity.getPublicKey(),
-       reputationIdentifierTag,
-       AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG,
-       AFTERIMAGE_TWO_RELAY,
-       EventAttributesMap.asEventList(this.dbCuratedFormulaEventList));
   }
 
   @Test
