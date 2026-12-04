@@ -24,12 +24,7 @@ import org.springframework.test.context.TestPropertySource;
 @ActiveProfiles("test")
 @Import(ScTwoAimgTwoTestConfig.class)
 @TestPropertySource(properties = {
-   "superconductor.event.curation.active=true",
-   "superconductor.relay.url=ws://172.19.0.4:5555",
-   "superconductor.relay.url.two=ws://172.19.0.3:5555",
-   "afterimage.relay.url=ws://172.17.0.1:5556",
-   "afterimage.relay.url.two=ws://172.19.0.5:5556",
-   "afterimage.relay.url.three=ws://172.19.0.6:5556"
+   "superconductor.event.curation.active=true"
 })
 public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
   private final String afterimageRelayUrlThree;

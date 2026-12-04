@@ -31,8 +31,7 @@ import org.springframework.test.context.TestPropertySource;
    "superconductor.event.curation.active=true"
 })
 public class SuperconductorMultipleEventsWithLocalFormulasBadgeDefinitionWithoutRelayTagThenAfterimageReqIT extends AbstractWithoutRelayTagIT {
-  private final Relay superconductorRelay = new Relay("ws://localhost:5555");
-  private final Relay afterimageRelay = new Relay("ws://localhost:5556");
+  private final Relay superconductorRelay;
 
   @Autowired
   public SuperconductorMultipleEventsWithLocalFormulasBadgeDefinitionWithoutRelayTagThenAfterimageReqIT(
@@ -41,6 +40,7 @@ public class SuperconductorMultipleEventsWithLocalFormulasBadgeDefinitionWithout
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
      @NonNull CacheServiceIF cacheServiceIF) {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrl, cacheServiceIF);
+    this.superconductorRelay = new Relay(superconductorRelayUrl);
   }
 
   @Test

@@ -1,6 +1,6 @@
 package com.prosilion.afterimage.service.reactive;
 
-import com.prosilion.afterimage.config.ScOneAimgOneTestConfig;
+import com.prosilion.afterimage.config.ScTwoAimgTwoTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.RelaySetsEvent;
@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
-@Import(ScOneAimgOneTestConfig.class)
+@Import(ScTwoAimgTwoTestConfig.class)
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })
