@@ -29,6 +29,8 @@ import org.springframework.test.context.TestPropertySource;
 public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
   private final String afterimageRelayUrlThree;
   private final Relay superconductorRelayTwo;
+  private final Relay afterimageRelayTwo;
+  private final Relay afterimageRelayThree;
 
   @Autowired
   public RelaySetsTwoScThreeAImgRelaysIT(
@@ -41,6 +43,8 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
      CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.superconductorRelayTwo = new Relay(superconductorRelayUrlTwo);
+    this.afterimageRelayTwo = new Relay(afterimageRelayUrlTwo);
+    this.afterimageRelayThree = new Relay(afterimageRelayUrlThree);
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -50,9 +54,10 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
 
-//  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
+//  at this point, aImg2 is aware of sc1
+//  now notify aImg3 (via RELAY SETS EVENT) of aImg2's existence
     submitRelayEvent_WithDuration(
-       createRelaysSetsEventMessage(), afterimageRelayUrlThree);
+       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlThree), afterimageRelayUrlThree);
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -71,9 +76,9 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
 
-//  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
+//  duplicate notification aImg3 (via RELAY SETS EVENT) of aImg2's existence
     submitRelayEvent_WithDuration(
-       createRelaysSetsEventMessage(), afterimageRelayUrlThree);
+       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlThree), afterimageRelayUrlThree);
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -82,9 +87,9 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
   }
 
-  private BaseEvent createRelaysSetsEventMessage() {
+  private BaseEvent createRelaysSetsEventMessage(String aImgUrl, String notifyAimgUrl) {
     return new RelaySetsEvent(afterimageInstanceIdentity,
-       new RelaysTag(new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556")),
-       "RELAY_SETS_EVENT -> notify 5557 of 5556's existence");
+       new RelaysTag(new Relay(aImgUrl)),
+       "RELAY_SETS_EVENT -> notify " + notifyAimgUrl + " of " + aImgUrl + "'s existence");
   }
 }
