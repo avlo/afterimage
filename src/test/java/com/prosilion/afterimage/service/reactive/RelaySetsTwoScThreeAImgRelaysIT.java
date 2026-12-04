@@ -22,8 +22,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
-import java.util.concurrent.TimeUnit;
-
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
 @Import(ScTwoAimgTwoTestConfig.class)
@@ -32,9 +30,7 @@ import java.util.concurrent.TimeUnit;
 })
 public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
   private final String afterimageRelayUrlThree;
-  private final Relay superconductorRelayTwo;
-  private final Relay afterimageRelayTwo;
-  private final Relay afterimageRelayThree;
+  private final String afterimageRelayUrlLocal;
 
   @Autowired
   public RelaySetsTwoScThreeAImgRelaysIT(
@@ -46,9 +42,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
      @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrlThree,
      CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
-    this.superconductorRelayTwo = new Relay(superconductorRelayUrlTwo);
-    this.afterimageRelayTwo = new Relay(afterimageRelayUrlTwo);
-    this.afterimageRelayThree = new Relay(afterimageRelayUrlThree);
+    this.afterimageRelayUrlLocal = afterimageRelayUrl;
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -82,11 +76,11 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
 //  notify local aImg1 (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
-       createRelaysSetsEventMessage(afterimageRelayUrlThree, afterimageRelayUrl), afterimageRelayUrl);
+       createRelaysSetsEventMessage(afterimageRelayUrlThree, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_3_EventSubscriber_A);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_3_EventSubscriber_A);
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
@@ -105,16 +99,16 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "2");
 
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_1_EventSubscriber_B);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_B);
     validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_B, 1, "2");
 
     //  notify local aImg1 (via RELAY SETS EVENT) of aImg2's existence
     submitRelayEvent_WithDuration(
-       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrl), afterimageRelayUrl);
+       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_1_EventSubscriber_C);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_C);
     validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_C, 1, "2");
   }
 
