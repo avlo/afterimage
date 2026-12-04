@@ -95,13 +95,13 @@ public class MutedRelaysService {
           new GenericTagQuery("k", getBlockedRelaysListEventKind().getName())));
   }
 
-  public Optional<RelaysTag> getMutedRelayEvent(Kind kind) {
-    return cacheServiceIF.getByKind(getBlockedRelaysListEventKind()).stream()
-       .filter(event ->
-          event.requireFirstTag(KindTag.class).getKind().equals(kind))
+  public Set<Relay> getLocalKind(Kind kind) {
+    return cacheServiceIF.getByKind(kind).stream()
        .map(event ->
           event.requireFirstTag(RelaysTag.class))
-       .findFirst();
+       .map(RelaysTag::getRelays)
+       .flatMap(Collection::stream)
+       .collect(Collectors.toSet());
   }
 
   public Optional<SearchRelaysListEvent> getLocalSearchRelaysList() {

@@ -1,7 +1,6 @@
 package com.prosilion.afterimage.service.event.plugin;
 
 import com.prosilion.afterimage.InvalidKindException;
-import com.prosilion.afterimage.event.MutedRelaySetsEvent;
 import com.prosilion.afterimage.event.MutedSearchRelaysListEvent;
 import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.afterimage.service.proxy.RelayMeshProxy;
@@ -13,7 +12,6 @@ import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
-import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -23,7 +21,6 @@ import com.prosilion.superconductor.base.service.event.plugin.kind.NonPublishing
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -65,11 +62,7 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
 
     Set<Relay> relaysTagRelays = event.requireFirstTag(RelaysTag.class).getRelays();
 
-    Set<Relay> existingKnownRelays = mutedRelaysService.getLocalRelaySetsList().stream()
-       .map(EventIF::getRelayTag)
-       .flatMap(Optional::stream)
-       .map(RelayTag::getRelay)
-       .collect(Collectors.toSet());
+    Set<Relay> existingKnownRelays = mutedRelaysService.getLocalKind(event.getKind());
 
     Set<Relay> uniqueNewRelays = relaysTagRelays.stream()
        .filter(incomingEventRelayTagRelay ->

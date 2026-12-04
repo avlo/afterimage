@@ -9,7 +9,7 @@ import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 public abstract class BaseTestFixtures {
-  private static final boolean WAIT_PAUSE_DEBUG_MODE = false;
+  public static boolean WAIT_PAUSE_DEBUG_MODE = false;
   
   private static final Duration DURATION_MINUTES_60 = Duration.ofMinutes(60);
   private static final Duration DURATION_MINUTES_30 = Duration.ofMinutes(30);
