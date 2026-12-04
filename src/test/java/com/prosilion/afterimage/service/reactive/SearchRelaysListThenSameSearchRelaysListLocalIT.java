@@ -72,19 +72,19 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
     waitPause();
     validateSpecificAfterimageRequestResults(subscriber_1, 1, "1");
 
-//    submit 2nd SC upvote event
-    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+//    submit 2nd SC event- an upvote
+    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
-    submitRelayEvent_WithDuration(badgeAwardUpvoteEvent, superconductorRelayUrl);
+    submitRelayEvent_WithDuration(badgeAwardUpvoteEvent_2, superconductorRelayUrl);
     waitPause();
 
     //  check subscriber_1 has received updated score        
     validateSpecificAfterimageRequestResults(subscriber_1, 1, "2");
 
 //    submit same SC relay again
-    BaseEvent searchRelaysListEventMessageSameRelay = createSearchRelaysListEventMessageSameRelay();
+    BaseEvent searchRelaysListEventMessageSameRelay_2 = createSearchRelaysListEventMessageSameRelay();
     submitRelayEvent_WithDuration(
-       searchRelaysListEventMessageSameRelay,
+       searchRelaysListEventMessageSameRelay_2,
        afterimageRelayUrl);
 
 //    WAIT_PAUSE_DEBUG_MODE = true;
@@ -96,9 +96,10 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
     waitPause();
     validateSpecificAfterimageRequestResults(subscriber_2, 1, "2");
 
-    BadgeAwardCanonicalEvent badgeAwardDownvoteEvent = createDownvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+//    submit 3rd SC event- a downvote
+    BadgeAwardCanonicalEvent badgeAwardDownvoteEvent_3 = createDownvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
-    submitRelayEvent_WithDuration(badgeAwardDownvoteEvent, superconductorRelayUrl);
+    submitRelayEvent_WithDuration(badgeAwardDownvoteEvent_3, superconductorRelayUrl);
     waitPause();
 
 //  check subscriber_1 has received updated score    
@@ -111,6 +112,29 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
 
     waitPause();
     validateSpecificAfterimageRequestResults(subscriber_3, 1, "1");
+
+//    submit 4th SC event- an upvote
+    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_4 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+
+    submitRelayEvent_WithDuration(badgeAwardUpvoteEvent_4, superconductorRelayUrl);
+    waitPause();
+
+    validateSpecificAfterimageRequestResults(subscriber_1, 1, "2");
+    validateSpecificAfterimageRequestResults(subscriber_2, 1, "2");
+    validateSpecificAfterimageRequestResults(subscriber_3, 1, "2");
+
+    //    submit same SC relay again
+    BaseEvent searchRelaysListEventMessageSameRelay_3 = createSearchRelaysListEventMessageSameRelay();
+    submitRelayEvent_WithDuration(
+       searchRelaysListEventMessageSameRelay_3,
+       afterimageRelayUrl);
+
+//    WAIT_PAUSE_DEBUG_MODE = true;
+    waitPause();
+
+    RequestSubscriber<BaseMessage> subscriber_4 = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_4);
+    validateSpecificAfterimageRequestResults(subscriber_4, 1, "2");
   }
 
   protected BaseEvent createSearchRelaysListEventMessageSameRelay() {
