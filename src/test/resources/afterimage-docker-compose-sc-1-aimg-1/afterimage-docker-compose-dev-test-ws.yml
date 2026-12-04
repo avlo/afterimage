@@ -23,12 +23,13 @@ services:
       superconductor-db:
         condition: service_healthy
     networks:
-      - afterimage_net
+      afterimage_net:
+        ipv4_address: 172.19.0.4
     extra_hosts:
       - "host.docker.internal:host-gateway"   # reach the host machine (Linux)  
     environment:
       SPRING_PROFILES_ACTIVE: dev_ws
-      SUPERCONDUCTOR_RELAY_URL: ws://172.17.0.1:5555
+      SUPERCONDUCTOR_RELAY_URL: ws://172.19.0.4:5555
       SUPERCONDUCTOR_KEY_PRIVATE: fa11661b5f43c8f18f11861b4d553c47337dac9e351083b27320e311b7b324ac
       SUPERCONDUCTOR_KEY_PUBLIC: e04e1c1c30df6058433f61681644fd24914f2e02e420496086c61f53eb504c04
       LOGGING_LEVEL_COM_PROSILION_SUPERCONDUCTOR_BASE_CONTROLLER: debug
@@ -99,13 +100,9 @@ volumes:
     driver: local
 networks:
   afterimage_net:
-#    external: true
-#    name: prosilion-net
     driver: bridge
     ipam:
       config:
         - subnet: 172.19.0.0/16
           gateway: 172.19.0.1
-#    driver_opts:
-#      com.docker.network.bridge.name: prosilion-net      
-#      com.docker.network.bridge.host_binding_ipv4: "0.0.0.0"
+          ip_range: 172.19.1.0/24

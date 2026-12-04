@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
   public static final String AFTERIMAGE_APP_TWO = "172.19.0.5";
-  public static final String SUPERCONDUCTOR_AFTERIMAGE = "172.17.0.1";
+  public static final String SUPERCONDUCTOR_AFTERIMAGE = "172.19.0.4";
 
   public static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
   public static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556");
