@@ -100,10 +100,10 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
 //  SUPERCONDUCTOR section
     this.badgeDefinitionGenericEventList = createBadgeDefinitionGenericEventList();
-    setupBadgeDefinitionEvents(badgeDefinitionGenericEventList);
+    setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrl);
 
     this.formulaEventList = createFormulaEventList();
-    this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList);
+    this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList, afterimageRelayUrl);
 
 //  AIMG section
     submitAimgEvent_WithDuration(
@@ -111,12 +111,14 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     log.debug("ctor finished");
   }
 
-  private void setupBadgeDefinitionEvents(List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList) {
+  protected void setupBadgeDefinitionEvents(
+     List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList,
+     String scRelayUrl) {
     List<BadgeDefinitionGenericEvent> eventList = EventAttributesMap.asEventList(badgeDefinitionGenericEventList);
     eventList
        .forEach(badgeDefinitionGenericEvent ->
           assertTrue(
-             new NostrEventPublisher(superconductorRelayUrl)
+             new NostrEventPublisher(scRelayUrl)
                 .send(
                    new EventMessage(badgeDefinitionGenericEvent),
                    DURATION_SECONDS_NORMAL).getFlag()));
@@ -163,16 +165,18 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return eventAttributesMap;
   }
 
-  private List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(List<EventAttributesMap<FormulaEvent>> formulaEvents) {
+  protected List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(
+     List<EventAttributesMap<FormulaEvent>> formulaEvents,
+     String aImgUrl) {
     formulaEvents.forEach(formulaEvent -> assertTrue(
-       new NostrEventPublisher(afterimageRelayUrl)
+       new NostrEventPublisher(aImgUrl)
           .send(
              new EventMessage(formulaEvent.getEvent())
              ,
              DURATION_MINUTES_DEBUG
           ).getFlag()));
 
-    List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList().stream()
+    List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList(aImgUrl).stream()
        .map(curatedFormulaEvent ->
           new EventAttributesMap<>(
              curatedFormulaEvent,
@@ -182,14 +186,14 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return list;
   }
 
-  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList() {
+  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList(String aImgUrl) {
     List<EventIF> sanityCheckReturnedCuratedFormulaEventIFs = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
              Util.generateRandomHex64String(),
              new Filters(
                 new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT))),
-          afterimageRelayUrl));
+          aImgUrl));
 
     log.debug("returned events:");
     log.debug("  {}", sanityCheckReturnedCuratedFormulaEventIFs.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));

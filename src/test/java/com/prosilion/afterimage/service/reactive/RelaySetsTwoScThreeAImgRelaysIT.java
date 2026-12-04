@@ -2,8 +2,10 @@ package com.prosilion.afterimage.service.reactive;
 
 import com.prosilion.afterimage.config.ScTwoAimgTwoTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
+import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.RelaySetsEvent;
+import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
@@ -19,6 +21,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+
+import java.util.concurrent.TimeUnit;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
@@ -76,13 +80,13 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
 
-//  duplicate notification aImg3 (via RELAY SETS EVENT) of aImg2's existence
+//  notify local aImg1 (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
-       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlThree), afterimageRelayUrlThree);
+       createRelaysSetsEventMessage(afterimageRelayUrlThree, afterimageRelayUrl), afterimageRelayUrl);
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_A);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_3_EventSubscriber_A);
 
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
   }
@@ -91,5 +95,12 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     return new RelaySetsEvent(afterimageInstanceIdentity,
        new RelaysTag(new Relay(aImgUrl)),
        "RELAY_SETS_EVENT -> notify " + notifyAimgUrl + " of " + aImgUrl + "'s existence");
+  }
+
+  protected BaseEvent createSearchRelaysListEventMessageAbstractDockerRelay(Relay scRelay) {
+    return new SearchRelaysListEvent(
+       Identity.generateRandomIdentity(),
+       new RelaysTag(scRelay),
+       "Search Relays List sent from aImg IT 5556");
   }
 }
