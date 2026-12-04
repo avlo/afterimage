@@ -107,6 +107,15 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_1_EventSubscriber_B);
     validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_B, 1, "2");
+
+    //  notify local aImg1 (via RELAY SETS EVENT) of aImg2's existence
+    submitRelayEvent_WithDuration(
+       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrl), afterimageRelayUrl);
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_1_EventSubscriber_C);
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_C, 1, "2");
   }
 
   private BaseEvent createRelaysSetsEventMessage(String aImgUrl, String notifyAimgUrl) {
