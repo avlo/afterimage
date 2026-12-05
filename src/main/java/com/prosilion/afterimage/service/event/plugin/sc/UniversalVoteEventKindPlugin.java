@@ -1,7 +1,9 @@
 package com.prosilion.afterimage.service.event.plugin.sc;
 
+import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
+import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
@@ -22,6 +24,7 @@ import com.prosilion.superconductor.base.service.event.plugin.kind.NonPublishing
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.Comparator;
 import java.util.Optional;
 
 @Slf4j
@@ -64,15 +67,22 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
       return Optional.of(incomingVoteEvent.asGenericEventRecord());
     }
 
-    Optional<GenericEventRecord> existingVoteEvent = cacheServiceIF.getEventsByKindAndPubKeyTagAndEventTag(
+    PubKeyTag recipientPubKeyTag = incomingVoteEvent.requireFirstTag(PubKeyTag.class);
+    Optional<GenericEventRecord> existingCuratedVoteEvent = cacheServiceIF.getEventsByKindAndPubKeyTagAndEventTag(
        Kind.CURATION_SETS_BADGE_AWARD_EVENT,
-       incomingVoteEvent.requireFirstTag(PubKeyTag.class),
+       recipientPubKeyTag,
        new EventTag(
           incomingVoteEvent.getId(),
           incomingVoteEvent.findFirstTag(RelayTag.class).map(RelayTag::getRelay).map(Relay::getUrl).orElse(fromRelay.getUrl()))).stream().findFirst();
-    if (existingVoteEvent.isPresent()) {
-      log.debug("returning existing matching voteEvent");
-      return Optional.of(incomingVoteEvent.asGenericEventRecord());
+    
+    if (existingCuratedVoteEvent.isPresent()) {
+      GenericEventRecord existingFollowSetsEvent = cacheFollowSetsEventService.getBy(recipientPubKeyTag).stream()
+         .max(Comparator.comparing(BaseEvent::getCreatedAt)).stream().findFirst()
+         .map(EventIF::asGenericEventRecord)
+         .orElseThrow(() ->
+            new NostrException("existingCuratedVoteEvent found without corresponding FollowSetsEvent"));
+      log.debug("returning existing FollowSetsEvent:\n{}", existingFollowSetsEvent.createPrettyPrintJson());
+      return Optional.of(existingFollowSetsEvent);
     }
 
     AddressTag suppliedAddressTag = incomingVoteEvent.requireFirstTag(AddressTag.class);
