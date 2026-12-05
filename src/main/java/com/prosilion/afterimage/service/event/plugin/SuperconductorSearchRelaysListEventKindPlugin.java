@@ -33,13 +33,15 @@ public class SuperconductorSearchRelaysListEventKindPlugin extends AbstractRelay
 
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF event, @NonNull Relay relay) {
-    Optional<RelaysTag> optionalRelaysTag = filterOutUpstreamSearchRelayListEvents(event.requireFirstTag(RelaysTag.class));
+    Optional<RelaysTag> filteredOutMatchingSearchRelaysList = filterOutUpstreamSearchRelayListEvents(event.requireFirstTag(RelaysTag.class));
+    
     Optional<GenericEventRecord> genericEventRecord =
-       optionalRelaysTag
+       filteredOutMatchingSearchRelaysList
           .map(relaysTag ->
              new SearchRelaysListEvent(aImgIdentity, relaysTag))
           .flatMap(eventIF ->
-             super.processIncomingEvent(eventIF, relay));
+             super.processIncomingEvent(eventIF, relay))
+          .or(() -> super.processIncomingEvent(event, relay));
 
     return genericEventRecord;
   }
