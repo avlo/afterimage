@@ -85,9 +85,9 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_3_EventSubscriber_A);
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
 
-    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
     submitSCEvent(
-       badgeAwardUpvoteEvent,
+       badgeAwardUpvoteEvent_2,
        superconductorRelayUrl,
        scUpvoteAndOrDownvoteEventFilter);
     waitPause();
@@ -121,6 +121,27 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_D = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_D);
     validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_D, 1, "2");
+
+    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+    submitSCEvent(
+       badgeAwardUpvoteEvent_3,
+       superconductorRelayUrl,
+       scUpvoteAndOrDownvoteEventFilter);
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlTwo, aImg_2_EventSubscriber_C);
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_C, 1, "3");
+    waitPause();
+    
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_C);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "3");
+    waitPause();
+    
+    RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_E = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_E);
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_E, 1, "3");
   }
 
   private BaseEvent createRelaysSetsEventMessage(String aImgUrl, String notifyAimgUrl) {
