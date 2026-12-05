@@ -105,7 +105,7 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
        .map(SearchRelaysListEvent::getRelaysTag)
        .map(RelaysTag::getRelays);
 
-    Set<Relay> relaysToReferenceCheck = remoteRelaysTag.getRelays().stream()
+    Set<Relay> relaysToSubmitRequest = remoteRelaysTag.getRelays().stream()
        .filter(relay -> localMutedSearchRelaysListEventRelaysOpt
           .map(setRelay ->
              !setRelay.contains(relay))
@@ -116,7 +116,7 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
           .orElse(true))
        .collect(Collectors.toSet());
 
-    Set<Relay> remoteRelaysToLocallyMute = mutedRelaysService.filterLocalAndUpstreamSearchRelays(relaysToReferenceCheck);
+    Set<Relay> remoteRelaysToLocallyMute = mutedRelaysService.filterLocalAndUpstreamSearchRelays(relaysToSubmitRequest);
 
     if (!remoteRelaysToLocallyMute.isEmpty()) {
       RelaysTag relaysTag = new RelaysTag(remoteRelaysToLocallyMute);

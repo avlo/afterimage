@@ -39,8 +39,7 @@ public class SuperconductorSearchRelaysListEventKindPlugin extends AbstractRelay
           .map(relaysTag ->
              new SearchRelaysListEvent(aImgIdentity, relaysTag))
           .flatMap(eventIF ->
-             super.processIncomingEvent(eventIF, relay))
-          .or(() -> super.processIncomingEvent(event, relay));
+             super.processIncomingEvent(eventIF, relay));
 
     return genericEventRecord;
   }

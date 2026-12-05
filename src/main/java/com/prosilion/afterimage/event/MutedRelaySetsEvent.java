@@ -22,7 +22,7 @@ public class MutedRelaySetsEvent extends AbstractMutedRelayEvent {
   }
 
   public MutedRelaySetsEvent(@NonNull Identity identity, @NonNull RelaysTag relaysTags, @NonNull List<BaseTag> baseTags, @NonNull String content) throws NostrException {
-    super(identity, relaysTags, Kind.SEARCH_RELAYS_LIST, baseTags, content);
+    super(identity, relaysTags, Kind.RELAY_SETS, baseTags, content);
   }
 
   public MutedRelaySetsEvent(@NonNull GenericEventRecord genericEventRecord) {

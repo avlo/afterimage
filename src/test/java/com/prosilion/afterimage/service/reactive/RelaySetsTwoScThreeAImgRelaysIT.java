@@ -22,6 +22,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
+import java.util.concurrent.TimeUnit;
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
 @Import(ScTwoAimgTwoTestConfig.class)
@@ -110,6 +112,15 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_C);
     validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_C, 1, "2");
+
+    submitRelayEvent_WithDuration(
+       createSearchRelaysListEventMessageAbstractDockerRelay(),
+       afterimageRelayUrlLocal);
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_D = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_D);
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_D, 1, "2");
   }
 
   private BaseEvent createRelaysSetsEventMessage(String aImgUrl, String notifyAimgUrl) {
@@ -118,7 +129,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
        "RELAY_SETS_EVENT -> notify " + notifyAimgUrl + " of " + aImgUrl + "'s existence");
   }
 
-  protected BaseEvent createSearchRelaysListEventMessageAbstractDockerRelay(Relay scRelay) {
+  protected BaseEvent createSearchRelaysListEventMessage(Relay scRelay) {
     return new SearchRelaysListEvent(
        Identity.generateRandomIdentity(),
        new RelaysTag(scRelay),
