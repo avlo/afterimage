@@ -62,7 +62,7 @@ public class RelaySetsTwoScOneRelaysIT extends AbstractWithRelaysTagIT {
     submitRelayEvent_WithDuration(
        searchRelaysListEventMessageSameRelay,
        afterimageRelayUrlTwo);
-    WAIT_PAUSE_DEBUG_MODE = true;
+//    WAIT_PAUSE_DEBUG_MODE = true;
     waitPause();
   }
 
