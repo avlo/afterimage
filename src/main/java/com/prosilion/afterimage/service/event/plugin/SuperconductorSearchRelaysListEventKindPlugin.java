@@ -1,7 +1,9 @@
 package com.prosilion.afterimage.service.event.plugin;
 
+import com.prosilion.afterimage.event.MutedSearchRelaysListEvent;
 import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.nostr.enums.Kind;
+import com.prosilion.nostr.event.AbstractRelaysListEvent;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;
@@ -19,9 +21,11 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 public class SuperconductorSearchRelaysListEventKindPlugin extends AbstractRelayAnnouncementEventKindPlugin {
+
   public SuperconductorSearchRelaysListEventKindPlugin(
      @NonNull Identity aImgIdentity,
      @NonNull CacheServiceIF cacheServiceIF,
@@ -32,24 +36,55 @@ public class SuperconductorSearchRelaysListEventKindPlugin extends AbstractRelay
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF event, @NonNull Relay relay) {
-    Optional<RelaysTag> filteredOutMatchingSearchRelaysList = filterOutUpstreamSearchRelayListEvents(event.requireFirstTag(RelaysTag.class));
-    
-    Optional<GenericEventRecord> genericEventRecord =
-       filteredOutMatchingSearchRelaysList
-          .map(relaysTag ->
-             new SearchRelaysListEvent(aImgIdentity, relaysTag))
-          .flatMap(eventIF ->
-          {
-            Optional<GenericEventRecord> filteredOutMatchingPreExistingRelaysAsNewSearchRelaysListEvent = super.processIncomingEvent(eventIF, relay);
-            return filteredOutMatchingPreExistingRelaysAsNewSearchRelaysListEvent;
-          })
-          .or(() -> {
-            Optional<GenericEventRecord> incomingEvent = super.processIncomingEvent(event, relay);
-            return incomingEvent;
-          });
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingSearchRelaysListEvent, @NonNull Relay relay) {
+    log.debug("inside processIncomingEvent(incomingSearchRelaysListEvent):\n  {}", incomingSearchRelaysListEvent.createPrettyPrintJson());
 
-    return genericEventRecord;
+    RelaysTag incomingSearchRelaysEventRelaysTag = incomingSearchRelaysListEvent.requireFirstTag(RelaysTag.class);
+    Optional<RelaysTag> filteredOutMatchingUpstreamSearchRelaysList =
+       filterOutUpstreamSearchRelayListEvents(incomingSearchRelaysEventRelaysTag);
+
+    if (filteredOutMatchingUpstreamSearchRelaysList.isEmpty())
+      return Optional.empty();
+
+    SearchRelaysListEvent searchRelaysListEvent;
+    if (filteredOutMatchingUpstreamSearchRelaysList.get().equals(incomingSearchRelaysEventRelaysTag)) {
+      searchRelaysListEvent = new SearchRelaysListEvent(incomingSearchRelaysListEvent.asGenericEventRecord());
+    } else {
+      searchRelaysListEvent = new SearchRelaysListEvent(aImgIdentity, filteredOutMatchingUpstreamSearchRelaysList.get());
+    }
+
+    return super.processIncomingEvent(searchRelaysListEvent, relay);
+  }
+
+  public Optional<RelaysTag> filterOutUpstreamSearchRelayListEvents(@NonNull RelaysTag remoteRelaysTag) {
+    Optional<SearchRelaysListEvent> localSearchRelaysListOpt = mutedRelaysService.getLocalSearchRelaysList();
+    Optional<MutedSearchRelaysListEvent> localMutedSearchRelaysListEventOpt = mutedRelaysService.getLocalMutedSearchRelaysEvent();
+    Optional<RelaysTag> localMutedSearchRelaysListEventRelaysTagOpt = localMutedSearchRelaysListEventOpt.map(AbstractRelaysListEvent::getRelaysTag);
+
+    Optional<Set<Relay>> localMutedSearchRelaysListEventRelaysOpt = localMutedSearchRelaysListEventRelaysTagOpt
+       .map(RelaysTag::getRelays);
+
+    Optional<Set<Relay>> localSearchRelaysListEventRelaysOpt = localSearchRelaysListOpt
+       .map(SearchRelaysListEvent::getRelaysTag)
+       .map(RelaysTag::getRelays);
+
+    Set<Relay> relaysToSubmitRequest = remoteRelaysTag.getRelays().stream()
+       .filter(relay ->
+          localMutedSearchRelaysListEventRelaysOpt
+             .map(setRelay ->
+                !setRelay.contains(relay))
+             .or(() ->
+                localSearchRelaysListEventRelaysOpt
+                   .map(setRelay ->
+                      !setRelay.contains(relay)))
+             .orElse(true))
+       .collect(Collectors.toSet());
+
+    if (!relaysToSubmitRequest.isEmpty()) {
+      RelaysTag relaysTag = new RelaysTag(relaysToSubmitRequest);
+      return Optional.of(relaysTag);
+    }
+    return Optional.empty();
   }
 
   @Override
@@ -62,6 +97,9 @@ public class SuperconductorSearchRelaysListEventKindPlugin extends AbstractRelay
 
   @Override
   public Kind getKind() {
+    log.debug("getKind Kind[{}]: {}",
+       Kind.SEARCH_RELAYS_LIST.getValue(),
+       Kind.SEARCH_RELAYS_LIST.getName().toUpperCase());
     return Kind.SEARCH_RELAYS_LIST;
   }
 

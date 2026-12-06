@@ -1,11 +1,14 @@
 package com.prosilion.afterimage.service.event.plugin;
 
+import com.prosilion.afterimage.event.MutedSearchRelaysListEvent;
 import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.nostr.enums.Kind;
+import com.prosilion.nostr.event.AbstractRelaysListEvent;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.RelaySetsEvent;
+import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
@@ -19,6 +22,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Slf4j
 public class AfterimageRelaySetsEventKindPlugin extends AbstractRelayAnnouncementEventKindPlugin {
@@ -32,14 +36,53 @@ public class AfterimageRelaySetsEventKindPlugin extends AbstractRelayAnnouncemen
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF event, @NonNull Relay relay) {
-    log.debug("inside processIncomingEvent(EventIF):\n  {}", event.createPrettyPrintJson());
-    filterOutUpstreamSearchRelayListEvents(event.requireFirstTag(RelaysTag.class));
-    Optional<GenericEventRecord> genericEventRecord = super.processIncomingEvent(event, relay);
-    log.debug("call to super.processIncomingEvent(...) returned genericEventRecord:\n  {}", genericEventRecord.map(GenericEventRecord::createPrettyPrintJson).orElse("EMPTY OPTIONAL"));
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingRelaySetsEvent, @NonNull Relay relay) {
+    log.debug("inside processIncomingEvent(incomingRelaySetsEvent):\n  {}", incomingRelaySetsEvent.createPrettyPrintJson());
+
+    filterOutUpstreamSearchRelayListEvents(incomingRelaySetsEvent.requireFirstTag(RelaysTag.class));
+
+    Optional<GenericEventRecord> genericEventRecord = super.processIncomingEvent(incomingRelaySetsEvent, relay);
+    log.debug("call to super.processIncomingEvent(incomingRelaySetsEvent) returned genericEventRecord:\n  {}", genericEventRecord.map(GenericEventRecord::createPrettyPrintJson).orElse("EMPTY OPTIONAL"));
     return genericEventRecord;
   }
 
+  public Optional<RelaysTag> filterOutUpstreamSearchRelayListEvents(@NonNull RelaysTag remoteRelaysTag) {
+    Optional<SearchRelaysListEvent> localSearchRelaysListOpt = mutedRelaysService.getLocalSearchRelaysList();
+    Optional<MutedSearchRelaysListEvent> localMutedSearchRelaysListEventOpt = mutedRelaysService.getLocalMutedSearchRelaysEvent();
+    Optional<RelaysTag> localMutedSearchRelaysListEventRelaysTagOpt = localMutedSearchRelaysListEventOpt.map(AbstractRelaysListEvent::getRelaysTag);
+
+    Optional<Set<Relay>> localMutedSearchRelaysListEventRelaysOpt = localMutedSearchRelaysListEventRelaysTagOpt
+       .map(RelaysTag::getRelays);
+
+    Optional<Set<Relay>> localSearchRelaysListEventRelaysOpt = localSearchRelaysListOpt
+       .map(SearchRelaysListEvent::getRelaysTag)
+       .map(RelaysTag::getRelays);
+
+    Set<Relay> relaysToSubmitRequest = remoteRelaysTag.getRelays().stream()
+       .filter(relay ->
+          localMutedSearchRelaysListEventRelaysOpt
+             .map(setRelay ->
+                !setRelay.contains(relay))
+             .or(() ->
+                localSearchRelaysListEventRelaysOpt
+                   .map(setRelay ->
+                      !setRelay.contains(relay)))
+             .orElse(true))
+       .collect(Collectors.toSet());
+
+    Set<Relay> remoteRelaysToLocallyMute = mutedRelaysService.filterLocalAndUpstreamSearchRelays(relaysToSubmitRequest);
+
+    if (!remoteRelaysToLocallyMute.isEmpty()) {
+      RelaysTag relaysTag = new RelaysTag(remoteRelaysToLocallyMute);
+//      TODO: consider whether/not to re-add delete
+//      localMutedSearchRelaysListEventRelaysTagOpt.ifPresent(blockedRelaysListEvent ->
+//         delete(blockedRelaysListEvent, "AfterimageRelaySetsEventKindPlugin update BlockedRelaysListEvent"));
+      cacheServiceIF.save(new MutedSearchRelaysListEvent(aImgIdentity, relaysTag));
+      return Optional.of(relaysTag);
+    }
+    return Optional.empty();
+  }
+  
   @Override
   protected Filters getFilters() {
     log.debug("getFilters() of kind [{}]: {}",

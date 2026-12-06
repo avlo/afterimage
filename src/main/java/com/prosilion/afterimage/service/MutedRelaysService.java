@@ -50,6 +50,19 @@ public class MutedRelaysService {
     this.remoteAbstractTagService = new RemoteAbstractTagService();
   }
 
+  public Optional<SearchRelaysListEvent> getLocalSearchRelaysList() {
+    return cacheServiceIF.getByKind(getSearchRelaysListEventKind()).stream()
+       .map(SearchRelaysListEvent::new).findFirst();
+  }
+
+  public Optional<MutedSearchRelaysListEvent> getLocalMutedSearchRelaysEvent() {
+    return cacheServiceIF.getByKind(getBlockedRelaysListEventKind()).stream()
+       .filter(event ->
+          event.requireFirstTag(KindTag.class).getKind()
+             .equals(getSearchRelaysListEventKind()))
+       .map(MutedSearchRelaysListEvent::new).findFirst();
+  }
+
   public Set<Relay> filterLocalAndUpstreamSearchRelays(@NonNull Set<Relay> relaysToReferenceCheck) {
     Set<Relay> collect = relaysToReferenceCheck.stream()
        .map(relay ->
@@ -69,18 +82,6 @@ public class MutedRelaysService {
        })
        .flatMap(Collection::stream).collect(Collectors.toSet());
     return collect;
-  }
-
-  public void delete(EventIF eventIF, String content) {
-    log.debug("inside delete(eventIF, content) for event:\n {}", eventIF.createPrettyPrintJson());
-    deleteEventServiceIF.processIncomingEvent(
-       new DeletionEvent(
-          afterimageInstanceIdentity,
-          new EventTag(eventIF.getId(), eventIF.getRelayTag().orElseThrow().getRelay().getUrl()),
-          content,
-          new Relay(afterimageRelayUrl)),
-       new Relay(afterimageRelayUrl));
-    log.debug("done.");
   }
 
   protected Filters getLocalFilters() {
@@ -104,22 +105,9 @@ public class MutedRelaysService {
        .collect(Collectors.toSet());
   }
 
-  public Optional<SearchRelaysListEvent> getLocalSearchRelaysList() {
-    return cacheServiceIF.getByKind(getSearchRelaysListEventKind()).stream()
-       .map(SearchRelaysListEvent::new).findFirst();
-  }
-
   public Optional<RelaySetsEvent> getLocalRelaySetsList() {
     return cacheServiceIF.getByKind(getRelaySetsEventKind()).stream()
        .map(RelaySetsEvent::new).findFirst();
-  }
-
-  public Optional<MutedSearchRelaysListEvent> getLocalMutedSearchRelaysEvent() {
-    return cacheServiceIF.getByKind(getBlockedRelaysListEventKind()).stream()
-       .filter(event ->
-          event.requireFirstTag(KindTag.class).getKind()
-             .equals(getSearchRelaysListEventKind()))
-       .map(MutedSearchRelaysListEvent::new).findFirst();
   }
 
   public Optional<MutedRelaySetsEvent> getLocalMutedRelaySetsEvent() {
@@ -128,6 +116,18 @@ public class MutedRelaysService {
           event.requireFirstTag(KindTag.class).getKind()
              .equals(getBlockedRelaysListEventKind()))
        .map(MutedRelaySetsEvent::new).findFirst();
+  }
+
+  public void delete(EventIF eventIF, String content) {
+    log.debug("inside delete(eventIF, content) for event:\n {}", eventIF.createPrettyPrintJson());
+    deleteEventServiceIF.processIncomingEvent(
+       new DeletionEvent(
+          afterimageInstanceIdentity,
+          new EventTag(eventIF.getId(), eventIF.getRelayTag().orElseThrow().getRelay().getUrl()),
+          content,
+          new Relay(afterimageRelayUrl)),
+       new Relay(afterimageRelayUrl));
+    log.debug("done.");
   }
 
   public Kind getSearchRelaysListEventKind() {
