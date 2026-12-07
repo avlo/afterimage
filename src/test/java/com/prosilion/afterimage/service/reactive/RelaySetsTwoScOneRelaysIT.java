@@ -101,45 +101,50 @@ public class RelaySetsTwoScOneRelaysIT extends AbstractWithRelaysTagIT {
     waitPause();
     validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, "1");
 
-////    submit 3rd SC event- a downvote
-//    BadgeAwardCanonicalEvent badgeAwardDownvoteEvent_3 = createDownvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
-//
-//    submitRelayEvent_WithDuration(badgeAwardDownvoteEvent_3, superconductorRelayUrl);
-//    waitPause();
-//
-////  check aImg_2_EventSubscriber_A has received updated score    
-//    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
-////  check subscriber_2 has received updated score    
-//    validateSpecificAfterimageRequestResults(subscriber_2, 1, "1");
-//
-//    RequestSubscriber<BaseMessage> subscriber_3 = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_3);
-//
-//    waitPause();
-//    validateSpecificAfterimageRequestResults(subscriber_3, 1, "1");
-//
-////    submit 4th SC event- an upvote
-//    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_4 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
-//
-//    submitRelayEvent_WithDuration(badgeAwardUpvoteEvent_4, superconductorRelayUrl);
-//    waitPause();
-//
-//    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
-//    validateSpecificAfterimageRequestResults(subscriber_2, 1, "2");
-//    validateSpecificAfterimageRequestResults(subscriber_3, 1, "2");
-//
-//    //    submit same SC relay again
-//    BaseEvent searchRelaysListEventMessageSameRelay_3 = createSearchRelaysListEventMessageSameRelay();
-//    submitRelayEvent_WithDuration(
-//       searchRelaysListEventMessageSameRelay_3,
-//       afterimageRelayUrl);
-//
-////    WAIT_PAUSE_DEBUG_MODE = true;
-//    waitPause();
-//
-//    RequestSubscriber<BaseMessage> subscriber_4 = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_4);
-//    validateSpecificAfterimageRequestResults(subscriber_4, 1, "2");
+//    submit 3rd SC event- a downvote
+    BadgeAwardCanonicalEvent badgeAwardDownvoteEvent_1 = createDownvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+    submitRelayEvent_WithDuration(badgeAwardDownvoteEvent_1, superconductorRelayUrl);
+    waitPause();
+
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "0");
+    
+    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_2_EventSubscriber_B);
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "0");
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, "0");
+
+    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_C);
+
+    waitPause();
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_C, 1, "0");
+
+//    submit 4th SC event- an upvote
+    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_4 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
+
+    submitRelayEvent_WithDuration(badgeAwardUpvoteEvent_4, superconductorRelayUrl);
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_D = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_D);
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_D, 1, "1");
+    
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_C, 1, "1");
+
+    //    submit same SC relay again
+    BaseEvent searchRelaysListEventMessageSameRelay_3 = createSearchRelaysListEventMessageSameRelay();
+    submitRelayEvent_WithDuration(
+       searchRelaysListEventMessageSameRelay_3,
+       afterimageRelayUrlLocal);
+
+//    WAIT_PAUSE_DEBUG_MODE = true;
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_E = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_E);
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_E, 1, "1");
   }
 
   private BaseEvent createRelaysSetsEventMessage(String aImgUrl, String notifyAimgUrl) {
