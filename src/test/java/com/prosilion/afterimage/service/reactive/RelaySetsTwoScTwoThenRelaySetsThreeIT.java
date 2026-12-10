@@ -130,7 +130,6 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     System.out.println("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY)...");
     waitPause();
     
-
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
        superconductorRelayUrl,
@@ -148,56 +147,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        superconductorRelayUrl,
        scUpvoteAndOrDownvoteEventFilter);
     waitPause();
-    waitPause();
-    waitPause();
 
     pairedActual("7");
-
-//    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
-//    submitSCEvent(
-//       badgeAwardUpvoteEvent_2,
-//       superconductorRelayUrl,
-//       scUpvoteAndOrDownvoteEventFilter);
-//    waitPause();
-//
-//    //  notify local aImg1 (via RELAY SETS EVENT) of aImg2's existence
-//    submitRelayEvent_WithDuration(
-//       createRelaysSetsEventMessage(afterimageRelayUrlThree, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
-//    waitPause();
-//
-//    RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_C);
-//    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_C, 1, "2");
-//
-//    submitRelayEvent_WithDuration(
-//       createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-//       afterimageRelayUrlLocal);
-//    waitPause();
-//
-//    RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_D = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_D);
-//    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_D, 1, "2");
-//
-//    BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
-//    submitSCEvent(
-//       badgeAwardUpvoteEvent_3,
-//       superconductorRelayUrl,
-//       scUpvoteAndOrDownvoteEventFilter);
-//    waitPause();
-//
-//    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlTwo, aImg_2_EventSubscriber_C);
-//    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_C, 1, "3");
-//    waitPause();
-//    
-//    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_C);
-//    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "3");
-//    waitPause();
-//    
-//    RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_E = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_E);
-//    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_E, 1, "3");
   }
 
   private void pairedActual(String expectedScore) throws InterruptedException {
