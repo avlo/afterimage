@@ -3,7 +3,6 @@ package com.prosilion.afterimage.service.reactive;
 import com.prosilion.afterimage.config.ScTwoAimgTwoTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.event.BaseEvent;
-import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.RelaySetsEvent;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
@@ -55,7 +54,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     setupFormulaEvents(formulaEventList, afterimageRelayUrlLocal);
 
     submitRelayEvent_WithDuration(
-       createBadgeDefinitionReputationEvent(), 
+       createBadgeDefinitionReputationEvent(),
        afterimageRelayUrlLocal);
     waitPause();
 
@@ -67,8 +66,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
 
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrlTwo);
     waitPause();
 
     submitRelayEvent_WithDuration(
@@ -81,8 +79,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     waitPause();
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl);
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -125,27 +122,23 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
 
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl);
     System.out.println("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY)...");
     waitPause();
-    
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
-    waitPause();
 
     submitSCEvent(
+       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
+       superconductorRelayUrl);
+    waitPause();
+
+    submitRelayEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrlTwo);
     waitPause();
 
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl);
     waitPause();
 
     pairedActual("7");
