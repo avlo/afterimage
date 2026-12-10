@@ -16,7 +16,7 @@ services:
       timeout: 2s
   #  SC App 5555
   superconductor-afterimage:
-    image: superconductor-app-redis:1.19.0
+    image: superconductor-app-redis:1.19.1
     ports:
       - "5555:5555"
     depends_on:
@@ -55,7 +55,7 @@ services:
       timeout: 2s
   #  SC App 5554
   superconductor-afterimage-two:
-    image: superconductor-app-redis:1.19.0
+    image: superconductor-app-redis:1.19.1
     ports:
       - "5554:5555"
     depends_on:
