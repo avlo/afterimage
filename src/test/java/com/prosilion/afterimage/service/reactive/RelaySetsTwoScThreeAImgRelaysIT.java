@@ -22,8 +22,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
-import java.util.concurrent.TimeUnit;
-
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
 @Import(ScTwoAimgTwoTestConfig.class)
@@ -88,8 +86,8 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
     submitSCEvent(
        badgeAwardUpvoteEvent_2,
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl
+    );
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -125,8 +123,8 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
     submitSCEvent(
        badgeAwardUpvoteEvent_3,
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl
+    );
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);

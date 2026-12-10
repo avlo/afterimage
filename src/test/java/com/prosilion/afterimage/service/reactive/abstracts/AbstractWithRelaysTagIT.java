@@ -212,7 +212,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
        new CuratedFormulaEvent(eventIF.asGenericEventRecord())).toList();
   }
 
-  protected EventIF submitSCEvent(BaseEvent event, String url, Filters filters) {
+  protected EventIF submitSCEvent(BaseEvent event, String url) {
 //  submit first Event to superconductor
     submitRelayEvent(event, url);
 //  sanity check event submissions processed by superconductor
@@ -260,7 +260,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   }
 
   protected void submitRelayEvent(EventIF event, String url) {
-    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord())).getFlag());
+    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL).getFlag());
   }
 
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {

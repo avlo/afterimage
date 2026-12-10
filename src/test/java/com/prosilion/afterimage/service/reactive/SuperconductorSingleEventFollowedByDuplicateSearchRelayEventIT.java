@@ -49,8 +49,8 @@ public class SuperconductorSingleEventFollowedByDuplicateSearchRelayEventIT exte
 
     EventIF simulateIncomingUpvoteEvent = submitSCEvent(
        upvoteEvent,
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl
+    );
 
     submitRelayEvent_WithDuration(simulateIncomingUpvoteEvent, afterimageRelayUrl);
 

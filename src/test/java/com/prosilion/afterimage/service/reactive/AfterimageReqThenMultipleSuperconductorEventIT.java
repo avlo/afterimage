@@ -53,7 +53,7 @@ public class AfterimageReqThenMultipleSuperconductorEventIT extends AbstractWith
     submitRelayEvent(
        submitSCEvent(
           createUpvoteEventForCanonicalRecipient(superconductorRelay),
-          superconductorRelayUrl, scUpvoteAndOrDownvoteEventFilter),
+          superconductorRelayUrl),
        afterimageRelayUrl);
 
 // # --------------------- SC EVENT 2 of 2-------------------
@@ -61,7 +61,7 @@ public class AfterimageReqThenMultipleSuperconductorEventIT extends AbstractWith
     submitRelayEvent(
        submitSCEvent(
           createUpvoteEventForCanonicalRecipient(superconductorRelay),
-          superconductorRelayUrl, scUpvoteAndOrDownvoteEventFilter), 
+          superconductorRelayUrl), 
        afterimageRelayUrl);
 
 // # --------------------- Aimg EVENTS returned -------------------

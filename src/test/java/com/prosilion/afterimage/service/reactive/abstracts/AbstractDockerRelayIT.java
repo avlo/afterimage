@@ -42,8 +42,8 @@ public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
 
     submitSCEvent(
        badgeAwardUpvoteEvent,
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl
+    );
     TimeUnit.MILLISECONDS.sleep(1000);
 
 //  AIMG section

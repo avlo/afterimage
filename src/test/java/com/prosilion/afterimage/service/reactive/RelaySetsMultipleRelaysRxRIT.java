@@ -73,8 +73,8 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
 
     submitSCEvent(
        badgeAwardUpvoteEvent_2,
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl
+    );
 
     TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
@@ -88,8 +88,8 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
 
     submitSCEvent(
        badgeAwardUpvoteEvent_3,
-       superconductorRelayUrl,
-       scUpvoteAndOrDownvoteEventFilter);
+       superconductorRelayUrl
+    );
 
     TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");

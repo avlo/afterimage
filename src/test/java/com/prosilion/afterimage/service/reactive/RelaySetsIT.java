@@ -61,7 +61,7 @@ public class RelaySetsIT extends AbstractDockerRelayIT {
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
 
     waitPause();
-    submitSCEvent(createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY), superconductorRelayUrl, scUpvoteAndOrDownvoteEventFilter);
+    submitSCEvent(createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY), superconductorRelayUrl);
     TimeUnit.MILLISECONDS.sleep(5000);  // longer delay
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(Duration.ofSeconds(20));
@@ -76,14 +76,14 @@ public class RelaySetsIT extends AbstractDockerRelayIT {
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "2");
 
-    submitSCEvent(createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY), superconductorRelayUrl, scUpvoteAndOrDownvoteEventFilter);
+    submitSCEvent(createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY), superconductorRelayUrl);
     TimeUnit.MILLISECONDS.sleep(5000);  // longer delay
 
     waitPause();
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "3");
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "3");
 
-    submitSCEvent(createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY), superconductorRelayUrl, scUpvoteAndOrDownvoteEventFilter);
+    submitSCEvent(createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY), superconductorRelayUrl);
     TimeUnit.MILLISECONDS.sleep(5000); // longer delay
 
     waitPause();
