@@ -52,7 +52,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String afterimageRelayUrlLocal;
   private final String superconductorRelayUrlTwo;
 
-  private static final int BASE = 5;
+  private static final int BASE = 3;
   private static final int count = 2;
   private static final int EXPECTED_SCORE = BASE + count;
   private static final int ERROR_MARGIN = 1;
@@ -150,7 +150,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     soutY();
     waitPause();
     
-    expectedResult(BASE);
+    expectedResult(EXPECTED_SCORE);
   }
 
   private void createEvent(int count) throws InterruptedException {
