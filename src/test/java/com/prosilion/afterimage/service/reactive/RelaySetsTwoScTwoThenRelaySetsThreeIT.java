@@ -147,19 +147,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     createEvent(count);
     waitPause();
     soutY();
-
-//    awaitBoolean(
-//       submitRelayEventAwait(
-//          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-//          superconductorRelayUrl));
-//    waitPause();
-//
-//    awaitBoolean(
-//       submitRelayEventAwait(
-//          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-//          superconductorRelayUrlTwo));
     waitPause();
-
+    
     expectedResult(BASE);
   }
 
@@ -251,10 +240,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     log.debug("score lower bound: [{}]", lowerBound);
     log.debug("score upper bound: [{}]", upperBound);
     log.debug("--------");
-    log.debug("score events content: [{}]",
-       events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
-    log.debug("score events:\n{}",
-       events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
+    log.debug("score events content: [{}]", events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
+    log.debug("score events:\n{}", events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
     log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
     log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
     log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
