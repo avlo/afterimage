@@ -106,7 +106,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList, afterimageRelayUrl);
 
 //  AIMG section
-    submitAimgEvent_WithDuration(
+    submitRelayEvent_WithDuration(
        createBadgeDefinitionReputationEvent(), afterimageRelayUrl);
     log.debug("ctor finished");
   }
@@ -265,15 +265,6 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
-  }
-
-  protected void submitAimgEvent(EventIF eventIF, String aImgRelayUrl) {
-    submitRelayEvent(eventIF, aImgRelayUrl);
-//    TimeUnit.MILLISECONDS.sleep(1000);
-  }
-
-  protected void submitAimgEvent_WithDuration(EventIF eventIF, String aImgRelayUrl) {
-    submitRelayEvent_WithDuration(eventIF, aImgRelayUrl);
   }
 
   protected ReqMessage createSuperconductorReqMessageEvent(String subscriberId, Filters filters) {
