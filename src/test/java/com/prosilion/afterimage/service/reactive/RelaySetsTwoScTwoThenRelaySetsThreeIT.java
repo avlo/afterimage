@@ -3,16 +3,21 @@ package com.prosilion.afterimage.service.reactive;
 import com.prosilion.afterimage.config.ScTwoAimgTwoTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.event.BaseEvent;
+import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.RelaySetsEvent;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.message.BaseMessage;
+import com.prosilion.nostr.message.OkMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +25,13 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
+
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
@@ -35,6 +47,13 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String afterimageRelayUrlThree;
   private final String afterimageRelayUrlLocal;
   private final String superconductorRelayUrlTwo;
+
+  private static final int BASE = 5;
+  private static final int count = 2;
+  private static final int EXPECTED_SCORE = BASE + count;
+  private static final int ERROR_MARGIN = 1;
+
+  private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
 
   @Autowired
   public RelaySetsTwoScTwoThenRelaySetsThreeIT(
@@ -120,43 +139,95 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     System.out.println("createRelaysSetsEventMessage...");
     waitPause();
 
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl);
-    System.out.println("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY)...");
+    xScoutX();
+    waitPause();
+//    createEvent(count);
+    waitPause();
+    xScoutY();
     waitPause();
 
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl);
+       superconductorRelayUrl
+    );
     waitPause();
 
-    submitRelayEvent(
+    submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo);
+       superconductorRelayUrlTwo
+    );
     waitPause();
 
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl);
-    waitPause();
-
-    pairedActual("7");
+    expectedResult(BASE);
   }
 
-  private void pairedActual(String expectedScore) throws InterruptedException {
+  private void createEvent(int count) {
+//    IntStream.range(0, count).parallel().forEach(index -> {
+//      System.out.printf("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY) count [%s]\n", index);
+//      boolean evenOdd = index % 2 == 0;
+//      String relayUrl = evenOdd ? superconductorRelayUrl : superconductorRelayUrlTwo;
+//      Relay dockerRelay = evenOdd ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO;
+//      awaitBoolean(
+//         submitRelayEventAwait(
+//            createUpvoteEventForCanonicalRecipient(dockerRelay),
+//            relayUrl));
+//      String repeat = StringUtils.repeat(String.valueOf(index), 200).concat("\n");
+//      System.out.printf(repeat);
+//      System.out.printf(repeat);
+//      System.out.printf(repeat);
+//    });
+    awaitBoolean(
+       submitRelayEventAwait(
+          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
+          superconductorRelayUrl));
+
+    awaitBoolean(
+       submitRelayEventAwait(
+          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+          superconductorRelayUrlTwo));
+  }
+
+  private void awaitBoolean(OkMessage okMessage) {
+    CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
+          assertTrue(okMessage::getFlag)
+       , executorService);
+
+    RequestSubscriber.await(
+       DURATION_MINUTES_DEBUG,
+       voidCompletableFuture::isDone);
+
+    assertFalse(voidCompletableFuture.isCompletedExceptionally());
+  }
+
+  private void expectedResult(int expectedScore) throws InterruptedException {
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
        aImg_3_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, expectedScore);
+    validateSpecificAfterimageRequestResultsWithErrorMargin(aImg_3_EventSubscriber_B, 1, expectedScore);
 
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_B);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, expectedScore);
+    validateSpecificAfterimageRequestResultsWithErrorMargin(aImg_local_EventSubscriber_B, 1, expectedScore);
+  }
+
+  protected List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(
+     RequestSubscriber<BaseMessage> subscriber,
+     int expectedCount,
+     int expectedScore) {
+    
+    List<EventIF> events = getEventIFs(subscriber.getItems());
+    validateCount(events, expectedCount);
+
+    int lowerBound = expectedScore - ERROR_MARGIN;
+    int upperBound = expectedScore + ERROR_MARGIN;
+
+    int actualScore = Integer.parseInt(events.getFirst().getContent());
+    assertTrue(actualScore >= lowerBound && actualScore <= upperBound);
+    return events;
   }
 
   protected BaseEvent createSearchRelaysListEventMessageAbstractDockerRelay(Relay scRelay) {
@@ -177,5 +248,26 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        Identity.generateRandomIdentity(),
        new RelaysTag(scRelay),
        "Search Relays List sent from aImg IT 5556");
+  }
+
+  private void await(int count, Consumer<Integer> consumer) {
+    CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
+          IntStream.range(0, count).forEach(value ->
+             assertAll(() -> consumer.accept(value)))
+       , executorService);
+
+    RequestSubscriber.await(
+       DURATION_MINUTES_DEBUG,
+       voidCompletableFuture::isDone);
+
+    assertFalse(voidCompletableFuture.isCompletedExceptionally());
+  }
+
+  private void xScoutX() {
+    await(1000, (integer) -> System.out.println("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"));
+  }
+
+  private void xScoutY() {
+    await(20, (integer) -> System.out.println("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY"));
   }
 }

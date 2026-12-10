@@ -20,6 +20,7 @@ import com.prosilion.nostr.filter.tag.AddressTagFilter;
 import com.prosilion.nostr.filter.tag.ReferencedPublicKeyFilter;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.message.EventMessage;
+import com.prosilion.nostr.message.OkMessage;
 import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.EventTag;
@@ -259,8 +260,14 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return upvoteEventIF;
   }
 
-  protected void submitRelayEvent(EventIF event, String url) {
-    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL).getFlag());
+  protected Boolean submitRelayEvent(EventIF event, String url) {
+    Boolean flag = new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL).getFlag();
+    assertEquals(true, flag);
+    return flag;
+  }
+
+  protected OkMessage submitRelayEventAwait(EventIF event, String url) {
+    return new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL);
   }
 
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {
@@ -458,18 +465,28 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
   protected List<EventIF> validateCount(List<EventIF> events, int count) {
     if (events.size() == count) {
+      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++  count sizes +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
+      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++  count sizes +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
+      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++  count sizes +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
       log.debug("expected count [{}] matches actual", count);
+      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  count sizes +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
+      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  count sizes +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
+      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  count sizes +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
       return events;
     }
 
-    log.debug("START WARNING ************* count sizes differ ************* START WARNING");
+    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> count sizes differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
+    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> count sizes differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
+    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> count sizes differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
     log.debug("expected count: [{}]", count);
     log.debug("actual count: [{}]", events.size());
     log.debug("score events content: [{}]", 
        events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
     log.debug("score events:\n{}",
        events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    log.debug("  END WARNING ************* count sizes differ *************   END WARNING");
+    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() count sizes differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
+    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() count sizes differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
+    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() count sizes differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
 //    assertEquals(count, (long) events.size());
     return events;
   }
