@@ -16,6 +16,7 @@ import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -153,30 +154,31 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   }
 
   private void createEvent(int count) throws InterruptedException {
-//    IntStream.range(0, count).parallel().forEach(index -> {
-//      System.out.printf("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY) count [%s]\n", index);
-//      boolean evenOdd = index % 2 == 0;
-//      String relayUrl = evenOdd ? superconductorRelayUrl : superconductorRelayUrlTwo;
-//      Relay dockerRelay = evenOdd ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO;
-//      awaitBoolean(
-//         submitRelayEventAwait(
-//            createUpvoteEventForCanonicalRecipient(dockerRelay),
-//            relayUrl));
-//      String repeat = StringUtils.repeat(String.valueOf(index), 200).concat("\n");
-//      System.out.printf(repeat);
-//      System.out.printf(repeat);
-//      System.out.printf(repeat);
-//    });
-    awaitBoolean(
-       submitRelayEventAwait(
-          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-          superconductorRelayUrl));
-    waitPause();
+    IntStream.range(0, count).parallel().forEach(index -> {
+      System.out.printf("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY) count [%s]\n", index);
+      final boolean evenOdd = index % 2 == 0;
+      final String relayUrl = evenOdd ? superconductorRelayUrl : superconductorRelayUrlTwo;
+      final Relay dockerRelay = evenOdd ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO;
+      awaitBoolean(
+         submitRelayEventAwait(
+            createUpvoteEventForCanonicalRecipient(dockerRelay),
+            relayUrl));
+      final String repeat = StringUtils.repeat(String.valueOf(index), 200).concat("\n");
+      System.out.printf(repeat);
+      System.out.printf(repeat);
+      System.out.printf(repeat);
+    });
     
-    awaitBoolean(
-       submitRelayEventAwait(
-          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-          superconductorRelayUrlTwo));
+//    awaitBoolean(
+//       submitRelayEventAwait(
+//          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
+//          superconductorRelayUrl));
+//    waitPause();
+//    
+//    awaitBoolean(
+//       submitRelayEventAwait(
+//          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+//          superconductorRelayUrlTwo));
   }
 
   private void awaitBoolean(OkMessage okMessage) {
