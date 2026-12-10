@@ -94,7 +94,7 @@ services:
       timeout: 2s
   # aImg App2 5557 (docker container)
   afterimage-app-two:
-    image: afterimage-nostr-reputation-relay:1.4.0
+    image: afterimage-nostr-reputation-relay:1.4.1
     ports:
       - "5557:5556"
     depends_on:
@@ -135,7 +135,7 @@ services:
       timeout: 2s
   # aImg App2 5558 (docker container)
   afterimage-app-three:
-    image: afterimage-nostr-reputation-relay:1.4.0
+    image: afterimage-nostr-reputation-relay:1.4.1
     ports:
       - "5558:5556"
     depends_on:

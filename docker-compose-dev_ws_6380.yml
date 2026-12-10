@@ -9,7 +9,7 @@ services:
     volumes:
       - afterimage-db_redis-dev_ws_6380:/data
   afterimage-app-dev-ws-6380:
-    image: afterimage-nostr-reputation-relay:1.4.0
+    image: afterimage-nostr-reputation-relay:1.4.1
     ports:
       - "5556:5556"
     depends_on:

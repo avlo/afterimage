@@ -5,7 +5,7 @@
 
   <groupId>com.prosilion.afterimage</groupId>
   <artifactId>afterimage-nostr-reputation-relay</artifactId>
-  <version>1.4.0</version>
+  <version>1.4.1</version>
   <name>afterimage-nostr-reputation-relay</name>
   <description>AfterImage Reputation Relay</description>
   <packaging>war</packaging>
