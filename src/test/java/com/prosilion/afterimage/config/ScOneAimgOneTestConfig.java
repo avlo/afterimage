@@ -1,20 +1,20 @@
 package com.prosilion.afterimage.config;
 
 import io.github.tobi.laa.spring.boot.embedded.redis.standalone.EmbeddedRedisStandalone;
-import java.io.File;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.containers.ComposeContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.io.File;
+
 @Testcontainers
 @EmbeddedRedisStandalone
-public class SingleContainerTestConfig extends ContainerTestConfig {
-
+public class ScOneAimgOneTestConfig extends ContainerTestConfig {
   @Bean
   @ServiceConnection
-  public ComposeContainer composeSingleContainerLocalDev() {
+  public ComposeContainer composeContainerLocalDev() {
     return new ComposeContainer(
        new File("src/test/resources/docker-compose-local_ws.yml"))
        .waitingFor(AFTERIMAGE_DB, Wait.forHealthcheck())
@@ -23,12 +23,15 @@ public class SingleContainerTestConfig extends ContainerTestConfig {
 
   @Bean
   @ServiceConnection
-  public ComposeContainer composeSingleContainerSuperconductorDocker() {
+  public ComposeContainer composeContainerDocker() {
     return new ComposeContainer(
-       new File("src/test/resources/afterimage-docker-compose-single-sc-local-dev/afterimage-docker-compose-dev-test-ws.yml"))
-       .waitingFor(SUPERCONDUCTOR_DB, Wait.forHealthcheck())
+       new File("src/test/resources/afterimage-docker-compose-sc-1-aimg-1/afterimage-docker-compose-dev-test-ws.yml"))
        .waitingFor(SUPERCONDUCTOR_AFTERIMAGE, Wait.forLogMessage(".*Started " + SUPERCONDUCTOR_REDIS_APPLICATION + ".*\\n", 1))
-//       .withExposedService(SUPERCONDUCTOR_AFTERIMAGE, 5556)
+       .withExposedService(SUPERCONDUCTOR_AFTERIMAGE, 5555)
+
+       .waitingFor(AFTERIMAGE_APP_TWO, Wait.forLogMessage(".*Started " + AFTERIMAGE_REDIS_APPLICATION + ".*\\n", 1))
+       .withExposedService(AFTERIMAGE_APP_TWO, 5556)
+
        .withRemoveVolumes(true);
   }
 }

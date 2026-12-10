@@ -1,14 +1,12 @@
 services:
-# ***********************
-#  SC Redis 6379
-# ***********************  
+#  SC Redis 6379  
   superconductor-db:
     image: "redis:8.0.0"
     hostname: superconductor-db
     ports:
       - "6379:6379"
-#    networks:
-#      - afterimage_net
+    networks:
+      - afterimage_net
     healthcheck:
       test: [ "CMD", "redis-cli" ,"ping", "superconductor-db" ]
       retries: 3
@@ -16,17 +14,20 @@ services:
       timeout: 2s
 #  SC App 5555
   superconductor-afterimage:
-    image: superconductor-app-redis:1.19.0
+    image: superconductor-app-redis:1.19.1
     ports:
       - "5555:5555"
     depends_on:
       superconductor-db:
         condition: service_healthy
-#      networks:
-#        - afterimage_net
+    networks:
+      afterimage_net:
+        ipv4_address: 172.19.0.4
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach the host machine (Linux)
     environment:
       SPRING_PROFILES_ACTIVE: dev_ws
-      SUPERCONDUCTOR_RELAY_URL: ws://superconductor-afterimage:5555
+      SUPERCONDUCTOR_RELAY_URL: ws://172.19.0.4:5555
       SUPERCONDUCTOR_KEY_PRIVATE: fa11661b5f43c8f18f11861b4d553c47337dac9e351083b27320e311b7b324ac
       SUPERCONDUCTOR_KEY_PUBLIC: e04e1c1c30df6058433f61681644fd24914f2e02e420496086c61f53eb504c04
       SERVER_PORT: 5555
@@ -40,9 +41,11 @@ services:
 volumes:
   superconductor-db:
     driver: local
-#networks:
-#  afterimage_net:
-#    external: true
-#    name: prosilion-net
-#    driver_opts:
-#      com.docker.network.bridge.host_binding_ipv4: "0.0.0.0"
+networks:
+  afterimage_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.19.0.0/16
+          gateway: 172.19.0.1
+          ip_range: 172.19.1.0/24

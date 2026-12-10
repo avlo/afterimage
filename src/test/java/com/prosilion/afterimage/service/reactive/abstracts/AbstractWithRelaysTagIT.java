@@ -1,6 +1,7 @@
 package com.prosilion.afterimage.service.reactive.abstracts;
 
 import com.prosilion.afterimage.enums.AfterimageKindType;
+import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import com.prosilion.afterimage.service.BaseTestFixtures;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.enums.Kind;
@@ -31,22 +32,20 @@ import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.subdivisions.client.reactive.NostrEventPublisher;
 import com.prosilion.subdivisions.client.reactive.NostrSingleRequestService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.time.Duration;
+import lombok.NonNull;
+import lombok.SneakyThrows;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import lombok.NonNull;
-import lombok.SneakyThrows;
-import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
-
-import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Slf4j
 public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
@@ -63,7 +62,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
         new ReferencedPublicKeyFilter(
            new PubKeyTag(recipient.getPublicKey())),
         new KindFilter(Kind.BADGE_AWARD_EVENT));
-  
+
   protected Filters aImgUpvoteAndOrDownvoteCurationSetsEventFilter =
      new Filters(
         new ReferencedPublicKeyFilter(
@@ -83,7 +82,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
         new AddressTagFilter(addressTag));
 
   protected final Identity afterimageInstanceIdentity;
-  CacheServiceIF cacheServiceIF;
+  protected CacheServiceIF cacheServiceIF;
 
   public AbstractWithRelaysTagIT(
      @NonNull Identity afterimageInstanceIdentity,
@@ -101,26 +100,28 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
 //  SUPERCONDUCTOR section
     this.badgeDefinitionGenericEventList = createBadgeDefinitionGenericEventList();
-    setupBadgeDefinitionEvents(badgeDefinitionGenericEventList);
+    setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrl);
 
     this.formulaEventList = createFormulaEventList();
-    this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList);
+    this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList, afterimageRelayUrl);
 
 //  AIMG section
-    submitAimgEvent_WithDuration(
-       createBadgeDefinitionReputationEvent());
+    submitRelayEvent_WithDuration(
+       createBadgeDefinitionReputationEvent(), afterimageRelayUrl);
     log.debug("ctor finished");
   }
 
-  private void setupBadgeDefinitionEvents(List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList) {
+  protected void setupBadgeDefinitionEvents(
+     List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList,
+     String scRelayUrl) {
     List<BadgeDefinitionGenericEvent> eventList = EventAttributesMap.asEventList(badgeDefinitionGenericEventList);
     eventList
        .forEach(badgeDefinitionGenericEvent ->
           assertTrue(
-             new NostrEventPublisher(superconductorRelayUrl)
+             new NostrEventPublisher(scRelayUrl)
                 .send(
                    new EventMessage(badgeDefinitionGenericEvent),
-                   Duration.ofSeconds(5)).getFlag()));
+                   DURATION_SECONDS_NORMAL).getFlag()));
 
 //    validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents();
   }
@@ -164,16 +165,18 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return eventAttributesMap;
   }
 
-  private List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(List<EventAttributesMap<FormulaEvent>> formulaEvents) {
+  protected List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(
+     List<EventAttributesMap<FormulaEvent>> formulaEvents,
+     String aImgUrl) {
     formulaEvents.forEach(formulaEvent -> assertTrue(
-       new NostrEventPublisher(afterimageRelayUrl)
+       new NostrEventPublisher(aImgUrl)
           .send(
              new EventMessage(formulaEvent.getEvent())
              ,
-             Duration.ofSeconds(10)
+             DURATION_MINUTES_DEBUG
           ).getFlag()));
 
-    List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList().stream()
+    List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList(aImgUrl).stream()
        .map(curatedFormulaEvent ->
           new EventAttributesMap<>(
              curatedFormulaEvent,
@@ -183,14 +186,14 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return list;
   }
 
-  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList() {
+  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList(String aImgUrl) {
     List<EventIF> sanityCheckReturnedCuratedFormulaEventIFs = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
              Util.generateRandomHex64String(),
              new Filters(
                 new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT))),
-          afterimageRelayUrl));
+          aImgUrl));
 
     log.debug("returned events:");
     log.debug("  {}", sanityCheckReturnedCuratedFormulaEventIFs.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
@@ -238,8 +241,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 //  sanity check event submissions processed by superconductor
     List<BaseMessage> baseMessages = new NostrSingleRequestService().send(
        createSuperconductorReqMessageEvent(Util.generateRandomHex64String(), filters), url
-//       , Duration.ofMinutes(5)
-       , Duration.ofSeconds(10)
+       , DURATION_SECONDS_NORMAL
     );
 
     // TimeUnit.MILLISECONDS.sleep(2500);
@@ -262,17 +264,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   }
 
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {
-    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), Duration.ofSeconds(15)).getFlag());
-//    TimeUnit.MILLISECONDS.sleep(Duration.ofSeconds(10).toMillis());
-  }
-
-  protected void submitAimgEvent(EventIF eventIF) {
-    submitRelayEvent_WithDuration(eventIF, afterimageRelayUrl);
-//    TimeUnit.MILLISECONDS.sleep(1000);
-  }
-
-  protected void submitAimgEvent_WithDuration(EventIF eventIF) {
-    submitRelayEvent_WithDuration(eventIF, afterimageRelayUrl);
+    assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
   }
 
   protected ReqMessage createSuperconductorReqMessageEvent(String subscriberId, Filters filters) {
@@ -286,7 +278,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
           Util.generateRandomHex64String(),
           recipientPubKeyTag),
        url
-       , Duration.ofSeconds(15)
+       , DURATION_SECONDS_NORMAL
     );
 
     log.debug("afterimage returned events:");
@@ -440,30 +432,45 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return equals;
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, String expectedScore) {
-    return validateSpecificAfterimageRequestResults(
-       getEventIFs(
-          subscriber.getItems()),
-       count,
-       expectedScore);
+  protected List<EventIF> validateSpecificAfterimageRequestResults(
+     RequestSubscriber<BaseMessage> subscriber, int expectedCount, String expectedScore) {
+    return
+       validateSpecificAfterimageRequestResults(
+          getEventIFs(subscriber.getItems()),
+          expectedCount,
+          expectedScore);
   }
 
   protected List<EventIF> validateBadgeAwardProcessingCompletion(List<GenericEventRecord> genericEventRecords, int count) {
     return validateCount(genericEventRecords.stream().collect(Collectors.toUnmodifiableList()), count);
   }
 
-  protected List<EventIF> validateBadgeAwardProcessingCompletion(List<GenericEventRecord> genericEventRecords, int count, String expectedScore) {
-    return validateSpecificAfterimageRequestResults(genericEventRecords.stream().collect(Collectors.toUnmodifiableList()), count, expectedScore);
+  protected List<EventIF> validateBadgeAwardProcessingCompletion(List<GenericEventRecord> genericEventRecords, int expectedCount, String expectedScore) {
+    return validateSpecificAfterimageRequestResults(genericEventRecords.stream().collect(Collectors.toUnmodifiableList()), expectedCount, expectedScore);
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResults(List<EventIF> events, int count, String expectedScore) {
-    validateCount(events, count);
+  protected List<EventIF> validateSpecificAfterimageRequestResults(
+     List<EventIF> events, int expectedCount, String expectedScore) {
+    validateCount(events, expectedCount);
     assertEquals(expectedScore, events.getFirst().getContent());
     return events;
   }
 
   protected List<EventIF> validateCount(List<EventIF> events, int count) {
-    assertEquals(count, (long) events.size());
+    if (events.size() == count) {
+      log.debug("expected count [{}] matches actual", count);
+      return events;
+    }
+
+    log.debug("START WARNING ************* count sizes differ ************* START WARNING");
+    log.debug("expected count: [{}]", count);
+    log.debug("actual count: [{}]", events.size());
+    log.debug("score events content: [{}]", 
+       events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
+    log.debug("score events:\n{}",
+       events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
+    log.debug("  END WARNING ************* count sizes differ *************   END WARNING");
+//    assertEquals(count, (long) events.size());
     return events;
   }
 

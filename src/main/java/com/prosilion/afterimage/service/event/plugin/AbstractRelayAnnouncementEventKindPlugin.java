@@ -1,6 +1,7 @@
 package com.prosilion.afterimage.service.event.plugin;
 
 import com.prosilion.afterimage.InvalidKindException;
+import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.afterimage.service.proxy.RelayMeshProxy;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BaseEvent;
@@ -15,28 +16,32 @@ import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.NonPublishingEventKindPlugin;
+import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
+
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
-import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublishingEventKindPlugin {
-  private final Identity aImgIdentity;
-  private final CacheServiceIF cacheServiceIF;
+  protected final Identity aImgIdentity;
+  protected final CacheServiceIF cacheServiceIF;
+  protected final MutedRelaysService mutedRelaysService;
   private final EventKindPluginIF eventKindPluginIF;
 
   public AbstractRelayAnnouncementEventKindPlugin(
      @NonNull Identity aImgIdentity,
      @NonNull CacheServiceIF cacheServiceIF,
      @NonNull EventPlugin eventPlugin,
-     @NonNull EventKindPluginIF eventKindPluginIF) {
+     @NonNull EventKindPluginIF eventKindPluginIF,
+     @NonNull MutedRelaysService mutedRelaysService) {
     super(eventPlugin);
     this.aImgIdentity = aImgIdentity;
     this.cacheServiceIF = cacheServiceIF;
     this.eventKindPluginIF = eventKindPluginIF;
+    this.mutedRelaysService = mutedRelaysService;
   }
 
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF event, @NonNull Relay relay) {

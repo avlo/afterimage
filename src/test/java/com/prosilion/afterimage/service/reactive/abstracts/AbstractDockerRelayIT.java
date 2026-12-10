@@ -13,18 +13,19 @@ import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.util.List;
-import java.util.concurrent.TimeUnit;
 import lombok.extern.slf4j.Slf4j;
 
-import static com.prosilion.afterimage.config.ContainerTestConfig.AFTERIMAGE_APP_TWO;
-import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR_AFTERIMAGE;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
-  protected static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
-  protected static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556");
+  public static final String AFTERIMAGE_APP_TWO = "172.19.0.5";
+  public static final String SUPERCONDUCTOR_AFTERIMAGE = "172.19.0.4";
 
+  public static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
+  public static final Relay AFTERIMAGE_TWO_RELAY = new Relay("ws://" + AFTERIMAGE_APP_TWO + ":5556");
+  
   protected final String superconductorRelayUrl;
   protected final String afterimageRelayUrlTwo;
 

@@ -1,6 +1,6 @@
 package com.prosilion.afterimage.service.reactive;
 
-import com.prosilion.afterimage.config.MultiContainerTestConfig;
+import com.prosilion.afterimage.config.ScOneAimgOneTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
@@ -9,7 +9,6 @@ import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.util.concurrent.TimeUnit;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -20,6 +19,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * test name "SearchRelaysListRelaySets" means:
  * BadgeDefinitionReputationEvent and SearchRelaysListEvent for docker (5557) aImg relay
@@ -28,7 +29,7 @@ import org.springframework.test.context.TestPropertySource;
 @Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
-@Import(MultiContainerTestConfig.class)
+@Import(ScOneAimgOneTestConfig.class)
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })

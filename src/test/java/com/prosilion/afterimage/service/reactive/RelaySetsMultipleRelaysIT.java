@@ -1,6 +1,6 @@
 package com.prosilion.afterimage.service.reactive;
 
-import com.prosilion.afterimage.config.MultiContainerTestConfig;
+import com.prosilion.afterimage.config.ScTwoAimgTwoTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.RelaySetsEvent;
@@ -11,22 +11,21 @@ import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.util.concurrent.TimeUnit;
 import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 
-import static com.prosilion.afterimage.config.ContainerTestConfig.AFTERIMAGE_APP_TWO;
-
-@Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
-@Import(MultiContainerTestConfig.class)
+@Import(ScTwoAimgTwoTestConfig.class)
+@TestPropertySource(properties = {
+   "superconductor.event.curation.active=true"
+})
 public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
   private final String afterimageRelayUrlThree;
   private final Relay superconductorRelayTwo;
@@ -53,7 +52,7 @@ public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent(
        createRelaysSetsEventMessage(), afterimageRelayUrlThree);
-    TimeUnit.MILLISECONDS.sleep(2000);
+    waitPause();
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A
        = new RequestSubscriber<>()
@@ -77,7 +76,7 @@ public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent(
        createRelaysSetsEventMessage(), afterimageRelayUrlThree);
-    TimeUnit.MILLISECONDS.sleep(2000);
+    waitPause();
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A
        = new RequestSubscriber<>()

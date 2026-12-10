@@ -1,6 +1,7 @@
 package com.prosilion.afterimage.service.reactive;
 
-import com.prosilion.afterimage.config.MultiContainerSameRelayTestConfig;
+import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR_AFTERIMAGE;
+import com.prosilion.afterimage.config.ScOneAimgSameRelayTestConfig;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractWithRelaysTagIT;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
@@ -14,8 +15,6 @@ import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
-import java.time.Duration;
-import java.util.concurrent.TimeUnit;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
@@ -26,7 +25,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
-import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR_AFTERIMAGE;
+import java.time.Duration;
+import java.util.concurrent.TimeUnit;
 
 /**
  * test name "SearchRelaysListRelaySetsSameRelay" means:
@@ -36,7 +36,7 @@ import static com.prosilion.afterimage.config.ContainerTestConfig.SUPERCONDUCTOR
 @Slf4j
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
-@Import(MultiContainerSameRelayTestConfig.class)
+@Import(ScOneAimgSameRelayTestConfig.class)
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })
@@ -57,12 +57,10 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(superconductorRelay1);
 
     submitRelayEvent(badgeAwardUpvoteEvent, superconductorRelayUrl);
-    TimeUnit.MILLISECONDS.sleep(1000);
+    waitPause();
 
-    Util.debug(log, "SearchRelaysListSameRelayIT - watch SC for incoming request search relays within next", "5 seconds", true, 'A');
-//    TimeUnit.MILLISECONDS.sleep(5_000);
     BaseEvent searchRelaysListEventMessageSameRelay = createSearchRelaysListEventMessageSameRelay();
-    submitRelayEvent(
+    submitRelayEvent_WithDuration(
        searchRelaysListEventMessageSameRelay,
        afterimageRelayUrl);
   }
@@ -71,23 +69,10 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     return badgeAwardEventRelay;
   }
 
-  protected Relay getSuperconductorRelay() {
-    return badgeDefinitionEventRelay;
-  }
-
-  protected BaseEvent createSearchRelaysListEventMessageSameRelay() {
-    Util.debug(log, "createSearchRelaysListEventMessage to url:  {}", getSuperconductorRelay().getUrl(), true, '1');
-    return new SearchRelaysListEvent(
-       Identity.generateRandomIdentity(),
-       new RelaysTag(getSuperconductorRelay()),
-       "Search Relays List sent from aImg IT 5556");
-  }
-
   @Test
   void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException {
-//    Util.debug(log, "start wait search relays list processing, including 1st upvote event", "12 seconds", true, '2');
-    TimeUnit.MILLISECONDS.sleep(1_000); // time window aImg process badgeAwardEvent
-//    Util.debug(log, "end wait search relays list processing, including 1st upvote event", "12 seconds", true, '3');
+    waitPause();
+    
     RequestSubscriber<BaseMessage> subscriber_1 = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_1);
     validateSpecificAfterimageRequestResults(subscriber_1, 1, "1");
@@ -123,5 +108,17 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     RequestSubscriber<BaseMessage> subscriber_3 = new RequestSubscriber<>(Duration.ofSeconds(10));
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_3);
     validateSpecificAfterimageRequestResults(subscriber_3, 1, "1");
+  }
+
+  protected Relay getSuperconductorRelay() {
+    return badgeDefinitionEventRelay;
+  }
+
+  protected BaseEvent createSearchRelaysListEventMessageSameRelay() {
+    Util.debug(log, "createSearchRelaysListEventMessage to url:  {}", getSuperconductorRelay().getUrl(), true, '1');
+    return new SearchRelaysListEvent(
+       Identity.generateRandomIdentity(),
+       new RelaysTag(getSuperconductorRelay()),
+       "Search Relays List sent from aImg IT 5556");
   }
 }
