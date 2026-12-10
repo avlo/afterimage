@@ -79,7 +79,7 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
 
     List<BadgeAwardReputationEvent> existingBadgeAwardReputationEvents =
        cacheFollowSetsEventServiceIF.getBadgeAwardReputationEvents(materializedIncomingFollowSetsEvent);
-    
+
     log.debug("(1.1ofY) ... existingBadgeAwardReputationEvents non-distinct:\n{}", existingBadgeAwardReputationEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
 
     log.debug("(1.2ofY) ... existingBadgeAwardReputationEvents distinct:\n{}", existingBadgeAwardReputationEvents.stream().distinct().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
@@ -89,11 +89,14 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
 
     log.debug("(1.4ofY) ... existingBadgeAwardReputationEvents getAddressTag distinct:\n{}", existingBadgeAwardReputationEvents.stream().map(UniqueAddressTagEvent::getAddressTag).distinct()
        .map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
-    
-    Map<AddressTag, BadgeAwardReputationEvent> previousReputationEventsMappedByAddressTag = existingBadgeAwardReputationEvents.stream().distinct()
-       .collect(Collectors.toMap(
-          BadgeAwardReputationEvent::getAddressTag,
-          Function.identity()));
+
+    Map<AddressTag, BadgeAwardReputationEvent> previousReputationEventsMappedByAddressTag = 
+       existingBadgeAwardReputationEvents.stream().distinct().sorted(Comparator.comparing(UniqueAddressTagEvent::getCreatedAt))
+       .collect(
+          Collectors.toMap(
+             BadgeAwardReputationEvent::getAddressTag,
+             Function.identity(),
+             (first, second) -> first));
 
     List<BadgeAwardReputationEvent> newReputationEvents =
        updateReputationEvents(

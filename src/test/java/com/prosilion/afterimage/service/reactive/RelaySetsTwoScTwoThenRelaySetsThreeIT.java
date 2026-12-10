@@ -53,7 +53,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String superconductorRelayUrlTwo;
 
   private static final int BASE = 3;
-  private static final int count = 2;
+  private static final int count = 9;
   private static final int EXPECTED_SCORE = BASE + count;
   private static final int ERROR_MARGIN = 1;
 
@@ -160,7 +160,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
       final String relayUrl = evenOdd ? superconductorRelayUrl : superconductorRelayUrlTwo;
       final Relay dockerRelay = evenOdd ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO;
       awaitBoolean(
-         submitRelayEventAwait(
+         submitRelayEventAwait_WithDuration(
             createUpvoteEventForCanonicalRecipient(dockerRelay),
             relayUrl));
       final String repeat = StringUtils.repeat(String.valueOf(index), 200).concat("\n");

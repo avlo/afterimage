@@ -270,6 +270,10 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL);
   }
 
+  protected OkMessage submitRelayEventAwait_WithDuration(EventIF event, String url) {
+    return new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG);
+  }
+  
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
   }
