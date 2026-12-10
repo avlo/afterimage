@@ -465,28 +465,16 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
   protected List<EventIF> validateCount(List<EventIF> events, int count) {
     if (events.size() == count) {
-      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++  count sizes +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
-      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++  count sizes +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
-      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++  count sizes +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
       log.debug("expected count [{}] matches actual", count);
-      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  count sizes +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
-      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  count sizes +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
-      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+  count sizes +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
       return events;
     }
 
-    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> count sizes differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
-    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> count sizes differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
-    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> count sizes differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
     log.debug("expected count: [{}]", count);
     log.debug("actual count: [{}]", events.size());
-    log.debug("score events content: [{}]", 
+    log.debug("score events content: [{}]",
        events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
     log.debug("score events:\n{}",
        events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() count sizes differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
-    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() count sizes differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
-    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() count sizes differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
 //    assertEquals(count, (long) events.size());
     return events;
   }

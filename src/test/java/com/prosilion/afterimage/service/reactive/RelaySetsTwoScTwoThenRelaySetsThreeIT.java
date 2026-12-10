@@ -15,6 +15,7 @@ import com.prosilion.nostr.user.Identity;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -31,6 +32,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
@@ -39,6 +41,7 @@ import java.util.stream.IntStream;
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })
+@Slf4j
 public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT {
   public static final String SUPERCONDUCTOR_AFTERIMAGE_TWO = "172.19.0.3";
 
@@ -139,29 +142,28 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     System.out.println("createRelaysSetsEventMessage...");
     waitPause();
 
-    xScoutX();
+    soutX();
     waitPause();
-//    createEvent(count);
+    createEvent(count);
     waitPause();
-    xScoutY();
-    waitPause();
+    soutY();
 
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl
-    );
-    waitPause();
-
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo
-    );
+//    awaitBoolean(
+//       submitRelayEventAwait(
+//          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
+//          superconductorRelayUrl));
+//    waitPause();
+//
+//    awaitBoolean(
+//       submitRelayEventAwait(
+//          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+//          superconductorRelayUrlTwo));
     waitPause();
 
     expectedResult(BASE);
   }
 
-  private void createEvent(int count) {
+  private void createEvent(int count) throws InterruptedException {
 //    IntStream.range(0, count).parallel().forEach(index -> {
 //      System.out.printf("createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY) count [%s]\n", index);
 //      boolean evenOdd = index % 2 == 0;
@@ -180,7 +182,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        submitRelayEventAwait(
           createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
           superconductorRelayUrl));
-
+    waitPause();
+    
     awaitBoolean(
        submitRelayEventAwait(
           createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
@@ -226,7 +229,39 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     int upperBound = expectedScore + ERROR_MARGIN;
 
     int actualScore = Integer.parseInt(events.getFirst().getContent());
-    assertTrue(actualScore >= lowerBound && actualScore <= upperBound);
+    
+    if (actualScore == expectedScore) {
+      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
+      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
+      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
+      log.debug("expected score [{}] matches actual", actualScore);
+      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
+      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
+      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
+      assertTrue(true);
+      return events;
+    }
+
+    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
+    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
+    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
+    log.debug("   expected score: [{}]", expectedScore);
+    log.debug("     actual score: [{}]", actualScore);
+    log.debug("--------");
+    log.debug("score lower bound: [{}]", lowerBound);
+    log.debug("score upper bound: [{}]", upperBound);
+    log.debug("--------");
+    log.debug("score events content: [{}]",
+       events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
+    log.debug("score events:\n{}",
+       events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
+    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
+    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
+    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
+    boolean condition = actualScore >= lowerBound && actualScore <= upperBound;
+    if (!condition)
+      log.debug("  FAILED [][][][][][][][][][][][][][][][][][][][][][] SCORE OUT OF BOUNDS [][][][][][][][][][][][][][][][][][][][][][] FAILED");
+    assertTrue(condition);
     return events;
   }
 
@@ -263,11 +298,11 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     assertFalse(voidCompletableFuture.isCompletedExceptionally());
   }
 
-  private void xScoutX() {
+  private void soutX() {
     await(1000, (integer) -> System.out.println("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"));
   }
 
-  private void xScoutY() {
+  private void soutY() {
     await(20, (integer) -> System.out.println("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY"));
   }
 }
