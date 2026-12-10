@@ -95,7 +95,9 @@ public abstract class BaseTestFixtures {
       TimeUnit.MILLISECONDS.sleep(2000);
     }
     
-    if (!WAIT_PAUSE_DEBUG_MODE) 
+    if (!WAIT_PAUSE_DEBUG_MODE) {
+      System.out.printf("waitPause() [%s]...\n", DURATION_SECONDS_NORMAL);
       TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
+    }
   }
 }

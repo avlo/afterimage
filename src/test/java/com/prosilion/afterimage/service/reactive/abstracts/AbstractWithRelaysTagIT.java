@@ -107,7 +107,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
 //  AIMG section
     submitAimgEvent_WithDuration(
-       createBadgeDefinitionReputationEvent());
+       createBadgeDefinitionReputationEvent(), afterimageRelayUrl);
     log.debug("ctor finished");
   }
 
@@ -267,13 +267,13 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
   }
 
-  protected void submitAimgEvent(EventIF eventIF) {
-    submitRelayEvent_WithDuration(eventIF, afterimageRelayUrl);
+  protected void submitAimgEvent(EventIF eventIF, String aImgRelayUrl) {
+    submitRelayEvent(eventIF, aImgRelayUrl);
 //    TimeUnit.MILLISECONDS.sleep(1000);
   }
 
-  protected void submitAimgEvent_WithDuration(EventIF eventIF) {
-    submitRelayEvent_WithDuration(eventIF, afterimageRelayUrl);
+  protected void submitAimgEvent_WithDuration(EventIF eventIF, String aImgRelayUrl) {
+    submitRelayEvent_WithDuration(eventIF, aImgRelayUrl);
   }
 
   protected ReqMessage createSuperconductorReqMessageEvent(String subscriberId, Filters filters) {

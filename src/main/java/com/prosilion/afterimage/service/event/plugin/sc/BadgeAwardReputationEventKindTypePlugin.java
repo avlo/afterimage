@@ -3,6 +3,7 @@ package com.prosilion.afterimage.service.event.plugin.sc;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.FollowSetsEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
+import com.prosilion.nostr.event.UniqueAddressTagEvent;
 import com.prosilion.nostr.event.curated.BadgeAwardReputationEvent;
 import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
 import com.prosilion.nostr.event.curated.BadgeSetsEvent;
@@ -78,8 +79,18 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
 
     List<BadgeAwardReputationEvent> existingBadgeAwardReputationEvents =
        cacheFollowSetsEventServiceIF.getBadgeAwardReputationEvents(materializedIncomingFollowSetsEvent);
+    
+    log.debug("(1.1ofY) ... existingBadgeAwardReputationEvents non-distinct:\n{}", existingBadgeAwardReputationEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
 
-    Map<AddressTag, BadgeAwardReputationEvent> previousReputationEventsMappedByAddressTag = existingBadgeAwardReputationEvents.stream()
+    log.debug("(1.2ofY) ... existingBadgeAwardReputationEvents distinct:\n{}", existingBadgeAwardReputationEvents.stream().distinct().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
+
+    log.debug("(1.3ofY) ... existingBadgeAwardReputationEvents getAddressTag:\n{}", existingBadgeAwardReputationEvents.stream().map(UniqueAddressTagEvent::getAddressTag)
+       .map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
+
+    log.debug("(1.4ofY) ... existingBadgeAwardReputationEvents getAddressTag distinct:\n{}", existingBadgeAwardReputationEvents.stream().map(UniqueAddressTagEvent::getAddressTag).distinct()
+       .map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
+    
+    Map<AddressTag, BadgeAwardReputationEvent> previousReputationEventsMappedByAddressTag = existingBadgeAwardReputationEvents.stream().distinct()
        .collect(Collectors.toMap(
           BadgeAwardReputationEvent::getAddressTag,
           Function.identity()));

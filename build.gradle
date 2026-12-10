@@ -127,8 +127,9 @@ tasks.register('integrationTest', Test) {
 
 integrationTest {
 //    retry {
+//        maxRetries = 3
+//        maxFailures = 3
 //        failOnPassedAfterRetry = false
-//        maxRetries = 1
 //    }
     testLogging {
         showStandardStreams = true
