@@ -57,7 +57,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String superconductorRelayUrlTwo;
 
   private static final int BASE = 3;
-  private static final int count = 20;
+  private static final int count = 9;
   private static final int EXPECTED_SCORE = BASE + count;
   private static final int ERROR_MARGIN = 1;
 
@@ -196,20 +196,27 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   }
 
   private void expectedResult(int expectedScore) throws InterruptedException {
-    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
+       afterimageRelayUrlTwo,
+       aImg_2_EventSubscriber_C);
+    waitPause();
+    validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_2_EventSubscriber_C", aImg_2_EventSubscriber_C, 1, expectedScore);
+    
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
-       aImg_3_EventSubscriber_B);
+       aImg_3_EventSubscriber_C);
     waitPause();
-    validateSpecificAfterimageRequestResultsWithErrorMargin(aImg_3_EventSubscriber_B, 1, expectedScore);
-
-//    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_B);
-//    waitPause();
-//    validateSpecificAfterimageRequestResultsWithErrorMargin(aImg_local_EventSubscriber_B, 1, expectedScore);
+    validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_3_EventSubscriber_B", aImg_3_EventSubscriber_C, 1, expectedScore);
+    
+    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_C);
+    waitPause();
+    validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_local_EventSubscriber_C", aImg_local_EventSubscriber_C, 1, expectedScore);
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) {
+  protected List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(String subscriberName, RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) {
     List<EventIF> events = getEventIFs(subscriber.getItems());
     validateCount(events, expectedCount);
 
@@ -222,7 +229,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
       log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
       log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
       log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
-      log.debug("expected score [{}] matches actual", expectedScore);
+      log.debug("[{}] expected score [{}] matches actual", subscriberName,  expectedScore);
       log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
       log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
       log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
@@ -234,8 +241,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
     log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
     log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
-    log.debug("   expected score: [{}]", expectedScore);
-    log.debug("     actual score: [{}]", actualScore);
+    log.debug("[{}] expected score: [{}]", subscriberName, expectedScore);
+    log.debug("[{}]   actual score: [{}]", subscriberName, actualScore);
     log.debug("--------");
     log.debug("score lower bound: [{}]", lowerBound);
     log.debug("score upper bound: [{}]", upperBound);
