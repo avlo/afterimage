@@ -17,6 +17,7 @@ import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.subdivisions.client.reactive.NostrSingleRequestService;
@@ -27,6 +28,7 @@ import org.apache.commons.lang3.StringUtils;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,6 +38,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
@@ -63,7 +66,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String superconductorRelayUrlTwo;
 
   private static final int BASE = 3;
-  private static final int count = 8;
+  private static final int count = 18;
   private static final int EXPECTED_SCORE = BASE + count;
   private static final int ERROR_MARGIN = 1;
 
@@ -164,27 +167,48 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   }
 
   private void expectedResult(int expectedScore) throws InterruptedException {
-    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlTwo,
-       aImg_2_EventSubscriber_C);
+       aImg_2_EventSubscriber);
     waitPause();
-    validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_2_EventSubscriber_C", aImg_2_EventSubscriber_C, 1, expectedScore);
+    
+    List<NostrCheckedException> nostrCheckedExceptions = new ArrayList<>();
+    try {
+      validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_2_EventSubscriber", aImg_2_EventSubscriber, 1, expectedScore);
+    } catch (NostrCheckedException e) {
+      nostrCheckedExceptions.add(e);
+    }
 
-    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
-       aImg_3_EventSubscriber_C);
+       aImg_3_EventSubscriber);
     waitPause();
-    validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_3_EventSubscriber_B", aImg_3_EventSubscriber_C, 1, expectedScore);
+    try {
+      validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_3_EventSubscriber", aImg_3_EventSubscriber, 1, expectedScore);
+    } catch (NostrCheckedException e) {
+      nostrCheckedExceptions.add(e);
+    }
 
-    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_C);
+    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber);
     waitPause();
-    validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_local_EventSubscriber_C", aImg_local_EventSubscriber_C, 1, expectedScore);
+    try {
+      validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_local_EventSubscriber", aImg_local_EventSubscriber, 1, expectedScore);
+    } catch (NostrCheckedException e) {
+      nostrCheckedExceptions.add(e);
+    }
+    
+    if (!nostrCheckedExceptions.isEmpty()) {
+      System.out.printf("[%s] nostrCheckedExceptions occurred:\n", nostrCheckedExceptions.size());
+      System.out.println(nostrCheckedExceptions.stream()
+         .map(Throwable::getMessage).collect(Collectors.joining(",\n")));
+      fail();
+    }
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(String subscriberName, RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) {
+  protected List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(String subscriberName, RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) throws NostrCheckedException {
     List<EventIF> events = getEventIFs(subscriber.getItems());
     validateCount(events, expectedCount);
 
@@ -193,35 +217,41 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     List<Integer> scores = events.stream().map(EventIF::getContent).map(Integer::parseInt).toList();
 
     if (scores.contains(expectedScore)) {
-      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
-      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
-      log.debug("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ");
-      log.debug("[{}] expected score [{}] matches actual", subscriberName, expectedScore);
-      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
-      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
-      log.debug("EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ");
+      String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ %s - SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ", subscriberName);
+      log.debug(startExactMatch);
+      log.debug(startExactMatch);
+      log.debug(startExactMatch);
+      log.debug("{} expected score [{}] matches actual", subscriberName, expectedScore);
+      String endExactMatch = "EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ";
+      log.debug(endExactMatch);
+      log.debug(endExactMatch);
+      log.debug(endExactMatch);
       assertTrue(true);
       return events;
     }
 
     int actualScore = scores.stream().max(Integer::compareTo).orElseThrow();
-    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
-    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
-    log.debug("START WARNING <><><><><><><><><><><><><><><><><><><><><> SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING");
-    log.debug("[{}] expected score: [{}]", subscriberName, expectedScore);
-    log.debug("[{}]   actual score: [{}]", subscriberName, actualScore);
-    log.debug("--------");
-    log.debug("score lower bound: [{}]", lowerBound);
-    log.debug("--------");
-    log.debug("score events content: [{}]", events.stream().map(EventIF::getContent).collect(Collectors.joining(", ")));
-    log.debug("score events:\n{}", events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
-    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
-    log.debug("  END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING");
+    StringBuilder builder = new StringBuilder();
+    String startWarning = String.format("START WARNING <><><><><><><><><><><><><><><><><><><><><> %s - SCORES differ <><><><><><><><><><><><><><><><><><><><><> START WARNING\n", subscriberName);
+    builder.append(startWarning);
+    builder.append(startWarning);
+    builder.append(startWarning);
+    builder.append(String.format("%s expected score: [%s]%n", subscriberName, expectedScore));
+    builder.append(String.format("%s   actual score: [%s]%n", subscriberName, actualScore));
+    builder.append("--------\n");
+    builder.append(String.format("%s    lower bound: [%s]%n", subscriberName, lowerBound));
+    builder.append("--------\n");
+    builder.append(String.format("score events content: [%s]%n", events.stream().map(EventIF::getContent).collect(Collectors.joining(", \n"))));
+    builder.append(String.format("score events:%n%s", events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n"))));
+    String endWarning = "END WARNING ()()()()()()()()()()()()()()()()()()()()() SCORES differ ()()()()()()()()()()()()()()()()()()()()() END WARNING\n";
+    builder.append("\n");
+    builder.append(endWarning);
+    builder.append(endWarning);
+    builder.append(endWarning);
     boolean condition = actualScore >= lowerBound && actualScore <= EXPECTED_SCORE;
-    if (!condition)
-      log.debug("  FAILED [][][][][][][][][][][][][][][][][][][][][][] SCORE OUT OF BOUNDS [][][][][][][][][][][][][][][][][][][][][][] FAILED");
-    assertTrue(condition);
+    if (!condition) {
+      throw new NostrCheckedException(builder.toString());
+    }
     return events;
   }
 
@@ -256,7 +286,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
           new ReqMessage(
              Util.generateRandomHex64String(),
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
-          superconductorRelayUrl));
+          superconductorRelayUrl,
+          DURATION_MINUTES_DEBUG));
     if (sanityCheckSuperconductorRelayUrlEvents.size() != (count / 2)+2) {
       System.out.printf("sanityCheckSuperconductorRelayUrlEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlEvents shat the bed");
@@ -268,7 +299,8 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
           new ReqMessage(
              Util.generateRandomHex64String(),
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
-          superconductorRelayUrlTwo));
+          superconductorRelayUrlTwo,
+          DURATION_MINUTES_DEBUG));
     if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != (count / 2)+1) {
       System.out.printf("sanityCheckSuperconductorRelayUrlTwoEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlTwoEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlTwoEvents shat the bed");
