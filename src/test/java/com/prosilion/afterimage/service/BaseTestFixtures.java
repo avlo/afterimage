@@ -13,9 +13,9 @@ public abstract class BaseTestFixtures {
   
   private static final Duration DURATION_MINUTES_60 = Duration.ofMinutes(60);
   private static final Duration DURATION_MINUTES_30 = Duration.ofMinutes(30);
-  private static final Duration DURATION_MINUTES_15 = Duration.ofMinutes(15);
-  private static final Duration DURATION_SECONDS_10 = Duration.ofSeconds(10);
-  private static final Duration DURATION_SECONDS_5 = Duration.ofSeconds(5);
+  public static final Duration DURATION_MINUTES_15 = Duration.ofMinutes(15);
+  public static final Duration DURATION_SECONDS_10 = Duration.ofSeconds(10);
+  public static final Duration DURATION_SECONDS_5 = Duration.ofSeconds(5);
   private static final Duration DURATION_SECONDS_3 = Duration.ofSeconds(3);
   private static final Duration DURATION_SECONDS_2 = Duration.ofSeconds(2);
 
