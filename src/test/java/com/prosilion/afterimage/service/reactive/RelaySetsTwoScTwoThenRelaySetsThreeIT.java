@@ -163,68 +163,6 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     expectedResult(EXPECTED_SCORE);
   }
 
-  private synchronized void createEvent(int count) throws InterruptedException {
-    List<BadgeAwardCanonicalEvent> badgeAwardCanonicalEvents = IntStream.range(0, count).mapToObj(index ->
-          createUpvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
-       .toList();
-
-    long distinctCount = badgeAwardCanonicalEvents.stream().map(BaseEvent::getCreatedAt).distinct().count();
-
-    if (badgeAwardCanonicalEvents.size() != distinctCount)
-      throw new RuntimeException("badgeAwardCanonicalEvents getCreatedAt distinct shat the bed");
-
-    var ref = new Object() {
-      int index = 0;
-    };
-
-    badgeAwardCanonicalEvents.forEach(badgeAwardCanonicalEvent -> {
-      awaitBoolean(
-         submitRelayEventAwait_WithDuration(
-            badgeAwardCanonicalEvent, ref.index % 2 == 0 ? superconductorRelayUrl : superconductorRelayUrlTwo));
-      final String repeat = StringUtils.repeat(String.valueOf(ref.index), 200).concat("\n");
-      ref.index++;
-      System.out.printf(repeat);
-      System.out.printf(repeat);
-      System.out.printf(repeat);
-    });
-
-    waitPause();
-    List<EventIF> sanityCheckSuperconductorRelayUrlEvents = getEventIFs(
-       new NostrSingleRequestService().send(
-          new ReqMessage(
-             Util.generateRandomHex64String(),
-             new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
-          superconductorRelayUrl));
-    if (sanityCheckSuperconductorRelayUrlEvents.size() != (count / 2)+2) {
-      System.out.printf("sanityCheckSuperconductorRelayUrlEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlEvents.size());
-      throw new RuntimeException("sanityCheckSuperconductorRelayUrlEvents shat the bed");
-    }
-
-    waitPause();
-    List<EventIF> sanityCheckSuperconductorRelayUrlTwoEvents = getEventIFs(
-       new NostrSingleRequestService().send(
-          new ReqMessage(
-             Util.generateRandomHex64String(),
-             new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
-          superconductorRelayUrlTwo));
-    if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != (count / 2)+1) {
-      System.out.printf("sanityCheckSuperconductorRelayUrlTwoEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlTwoEvents.size());
-      throw new RuntimeException("sanityCheckSuperconductorRelayUrlTwoEvents shat the bed");
-    }
-  }
-
-  private void awaitBoolean(OkMessage okMessage) {
-    CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
-          assertTrue(okMessage::getFlag)
-       , executorService);
-
-    RequestSubscriber.await(
-       DURATION_MINUTES_DEBUG,
-       voidCompletableFuture::isDone);
-
-    assertFalse(voidCompletableFuture.isCompletedExceptionally());
-  }
-
   private void expectedResult(int expectedScore) throws InterruptedException {
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
@@ -285,6 +223,68 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
       log.debug("  FAILED [][][][][][][][][][][][][][][][][][][][][][] SCORE OUT OF BOUNDS [][][][][][][][][][][][][][][][][][][][][][] FAILED");
     assertTrue(condition);
     return events;
+  }
+
+  private synchronized void createEvent(int count) throws InterruptedException {
+    List<BadgeAwardCanonicalEvent> badgeAwardCanonicalEvents = IntStream.range(0, count).mapToObj(index ->
+          createUpvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
+       .toList();
+
+    long distinctCount = badgeAwardCanonicalEvents.stream().map(BaseEvent::getCreatedAt).distinct().count();
+
+    if (badgeAwardCanonicalEvents.size() != distinctCount)
+      throw new RuntimeException("badgeAwardCanonicalEvents getCreatedAt distinct shat the bed");
+
+    var ref = new Object() {
+      int index = 0;
+    };
+
+    badgeAwardCanonicalEvents.forEach(badgeAwardCanonicalEvent -> {
+      awaitBoolean(
+         submitRelayEventAwait_WithDuration(
+            badgeAwardCanonicalEvent, ref.index % 2 == 0 ? superconductorRelayUrl : superconductorRelayUrlTwo));
+      final String repeat = StringUtils.repeat(String.valueOf(ref.index), 200).concat("\n");
+      ref.index++;
+      System.out.printf(repeat);
+      System.out.printf(repeat);
+      System.out.printf(repeat);
+    });
+
+    waitPause();
+    List<EventIF> sanityCheckSuperconductorRelayUrlEvents = getEventIFs(
+       new NostrSingleRequestService().send(
+          new ReqMessage(
+             Util.generateRandomHex64String(),
+             new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
+          superconductorRelayUrl));
+    if (sanityCheckSuperconductorRelayUrlEvents.size() != (count / 2)+2) {
+      System.out.printf("sanityCheckSuperconductorRelayUrlEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlEvents.size());
+      throw new RuntimeException("sanityCheckSuperconductorRelayUrlEvents shat the bed");
+    }
+
+    waitPause();
+    List<EventIF> sanityCheckSuperconductorRelayUrlTwoEvents = getEventIFs(
+       new NostrSingleRequestService().send(
+          new ReqMessage(
+             Util.generateRandomHex64String(),
+             new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
+          superconductorRelayUrlTwo));
+    if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != (count / 2)+1) {
+      System.out.printf("sanityCheckSuperconductorRelayUrlTwoEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlTwoEvents.size());
+      throw new RuntimeException("sanityCheckSuperconductorRelayUrlTwoEvents shat the bed");
+    }
+  }
+
+  private void awaitBoolean(OkMessage okMessage) {
+    CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
+          assertTrue(okMessage::getFlag)
+       , executorService);
+
+    RequestSubscriber.await(
+       DURATION_MINUTES_DEBUG,
+       voidCompletableFuture::isDone);
+
+    assertFalse(voidCompletableFuture.isCompletedExceptionally());
   }
 
   protected BaseEvent createSearchRelaysListEventMessageAbstractDockerRelay(Relay scRelay) {
