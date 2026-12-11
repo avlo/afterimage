@@ -121,7 +121,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
 
     List<BadgeSetsEvent> incomingFollowSetBadgeSetsEvents = reconstructedIncomingFollowSetsEvent.getBadgeSetsEventList();
 
-    log.debug("(2of9) created reconstructedFollowSetsEventBadgeSetsEvents Map<AddressTag, BadgeSetsEvent>:\n{}",
+    log.debug("(2of9) created reconstructedFollowSetsEventBadgeSetsEvents Map-AddressTag, BadgeSetsEvent-:\n{}",
        incomingFollowSetBadgeSetsEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
 
     List<FollowSetsEvent> existingFollowSetsEvents = cacheFollowSetsEventServiceIF.getBy(recipientPubKeyTag);
@@ -175,7 +175,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
        superconductorInstanceIdentity,
        filteredBadgeSetsEventList,
        new Relay(superconductorRelayUrl));
-    log.debug("(5of9) new FollowSetsEvent:\n{}", newFollowSetsEvent.createPrettyPrintJson());
+    log.debug("(5of9) created newer FollowSetsEvent:\n{}", newFollowSetsEvent.createPrettyPrintJson());
 
     return processIncomingEventInternal(newFollowSetsEvent, fromRelay);
   }
@@ -189,7 +189,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
 
     findAwardRecipientExistingFollowSets(followSetsEvent).ifPresent(presentFollowSetsEvent -> {
       log.debug("(7.1of9) ... deleting previous existingDbFollowSets ...");
-      log.debug("(7.2of9) ... first, delete previous FollowSetsEvent's BadgeSetsEvent(s) ...");
+      log.debug("(7.2of9) ... first, delete previous FollowSetsEvent's BadgeSetsEvents ...");
 //      followSetsEvent.getBadgeSetsEventList().forEach(this::deletePrevious);
       log.debug("(7.3of9) ... finally, delete the previous existingDbFollowSetsEvent itself ...");
       deletePrevious(presentFollowSetsEvent);

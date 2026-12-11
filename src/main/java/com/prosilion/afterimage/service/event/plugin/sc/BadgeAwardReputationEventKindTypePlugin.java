@@ -98,12 +98,17 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
              Function.identity(),
              (first, second) -> first));
 
+    log.debug("(2ofY) ... previousReputationEventsMappedByAddressTag.entrySet():\n{}",
+       previousReputationEventsMappedByAddressTag.entrySet().stream().map(entry ->
+          entry.getKey().toStringPrettyPrint().concat(": ").concat(entry.getValue().createPrettyPrintJson()))
+          .collect(Collectors.joining(",\n" )));
+
     List<BadgeAwardReputationEvent> newReputationEvents =
        updateReputationEvents(
           materializedIncomingFollowSetsEvent,
           previousReputationEventsMappedByAddressTag);
 
-    log.debug("(6ofY) ... newReputationEvent:\n  {}", newReputationEvents.stream().map(EventIF::createPrettyPrintJson));
+    log.debug("(6ofY) ... newReputationEvent:\n  {}", newReputationEvents.stream().map(BadgeAwardReputationEvent::createPrettyPrintJson));
 //    TODO: possibly reverse order below
     existingBadgeAwardReputationEvents.forEach(this::deletePreviousBadgeAwardReputationEvent); // delete old
 
