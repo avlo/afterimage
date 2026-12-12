@@ -126,7 +126,9 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
 
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber_A);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
+       afterimageRelayUrlLocal,
+       aImg_local_EventSubscriber_A);
 
 //    waitPause();
     validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, "1");
@@ -208,7 +210,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     }
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(String subscriberName, RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) throws NostrCheckedException {
+  protected synchronized List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(String subscriberName, RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) throws NostrCheckedException {
     List<EventIF> events = getEventIFs(subscriber.getItems());
     validateCount(events, expectedCount);
 
@@ -288,10 +290,12 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
           superconductorRelayUrl,
           DURATION_MINUTES_DEBUG));
-    if (sanityCheckSuperconductorRelayUrlEvents.size() != (count / 2)+2) {
+    int scRelayExpectedCount = (count / 2) + 2;
+    if (sanityCheckSuperconductorRelayUrlEvents.size() != scRelayExpectedCount) {
       System.out.printf("sanityCheckSuperconductorRelayUrlEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlEvents shat the bed");
     }
+    log.debug("correct scRelayExpectedCount: [{}], ", scRelayExpectedCount);
 
     waitPause();
     List<EventIF> sanityCheckSuperconductorRelayUrlTwoEvents = getEventIFs(
@@ -301,10 +305,12 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
           superconductorRelayUrlTwo,
           DURATION_MINUTES_DEBUG));
-    if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != (count / 2)+1) {
+    int scRelayTwoExpectedCount = (count / 2) + 1;
+    if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != scRelayTwoExpectedCount) {
       System.out.printf("sanityCheckSuperconductorRelayUrlTwoEvents expected count [%s] but was [%s]\n", count / 2, sanityCheckSuperconductorRelayUrlTwoEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlTwoEvents shat the bed");
     }
+    log.debug("correct scRelayTwoExpectedCount: [{}], ", scRelayTwoExpectedCount);
   }
 
   private void awaitBoolean(OkMessage okMessage) {

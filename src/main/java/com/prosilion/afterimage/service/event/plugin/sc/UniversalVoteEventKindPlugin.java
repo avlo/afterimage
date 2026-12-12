@@ -61,12 +61,10 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingVoteEvent, @NonNull Relay fromRelay) {
     log.info("processIncomingEvent(incomingVoteEvent)\n{}", incomingVoteEvent.createPrettyPrintJson());
-
     if (cacheServiceIF.getEventByEventId(incomingVoteEvent.getId()).isPresent()) {
       log.info("return already existing identical incomingVoteEvent");
       return Optional.of(incomingVoteEvent.asGenericEventRecord());
     }
-
     PubKeyTag recipientPubKeyTag = incomingVoteEvent.requireFirstTag(PubKeyTag.class);
     Optional<GenericEventRecord> existingCuratedVoteEvent = cacheServiceIF.getEventsByKindAndPubKeyTagAndEventTag(
        Kind.CURATION_SETS_BADGE_AWARD_EVENT,
@@ -87,20 +85,17 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
 
     AddressTag suppliedAddressTag = incomingVoteEvent.requireFirstTag(AddressTag.class);
     log.debug("calling cacheCuratedBadgeDefinitionGenericEventServiceIF.getByDirect(suppliedAddressTag, relayTag(nullable), fromRelay):\n  {}", suppliedAddressTag);
-
     CuratedBadgeDefinitionGenericEvent curatedBadgeDefinitionGenericEvent =
        cacheCuratedBadgeDefinitionGenericEventServiceIF.getByDirect(
           suppliedAddressTag,
           incomingVoteEvent.getRelayTag(),
           fromRelay).orElseThrow();
     log.debug("getByDirect(...) returned curatedBadgeDefinitionGenericEvent:\n  {}", curatedBadgeDefinitionGenericEvent.createPrettyPrintJson());
-
     BadgeAwardCanonicalEvent reconstructedVoteEvent =
        new BadgeAwardCanonicalEvent(
           incomingVoteEvent.asGenericEventRecord(),
           addressTag -> curatedBadgeDefinitionGenericEvent.getBadgeDefinitionGenericEvent());
     log.debug("reconstructedVoteEvent:\n  {}", reconstructedVoteEvent.createPrettyPrintJson());
-
     CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent =
        new CuratedBadgeAwardCanonicalEvent(
           superconductorInstanceIdentity,
@@ -108,11 +103,9 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
           curatedBadgeDefinitionGenericEvent,
           new ReferenceTag(fromRelay.getUrl()),
           superconductorRelay);
-    log.debug("constructed new CuratedBadgeAwardCanonicalEvent:\n  {}", curatedBadgeAwardCanonicalEvent.createPrettyPrintJson());
-
+    log.debug("constructed neww CuratedBadgeAwardCanonicalEvent:\n  {}", curatedBadgeAwardCanonicalEvent.createPrettyPrintJson());
     super.processIncomingEvent(curatedBadgeAwardCanonicalEvent, fromRelay);
     log.debug("completed super.processIncomingEvent(curatedBadgeAwardCanonicalEvent, fromRelay)");
-
     log.debug("calling followSetsEventKindPlugin.processIncomingCuratedBadgeAwardCanonicalEvent(curatedBadgeAwardCanonicalEvent, fromRelay)");
     Optional<GenericEventRecord> genericEventRecord = followSetsEventKindPlugin.processIncomingCuratedBadgeAwardCanonicalEvent(curatedBadgeAwardCanonicalEvent, fromRelay);
     log.debug("completed. returning genericEventRecord");

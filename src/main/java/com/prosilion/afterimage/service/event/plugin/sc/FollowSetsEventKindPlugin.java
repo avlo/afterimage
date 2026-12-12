@@ -73,16 +73,13 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
   public Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(@NonNull CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, @NonNull Relay fromRelay) {
     log.info("processIncomingCuratedBadgeAwardCanonicalEvent(CuratedBadgeAwardCanonicalEvent):\n{}", curatedBadgeAwardCanonicalEvent.createPrettyPrintJson());
     PublicKey recipientPublicKey = curatedBadgeAwardCanonicalEvent.getAwardRecipientPublicKey();
-
     log.debug("calling cacheBadgeDefinitionReputationEventServiceIF.findByMatching(curatedBadgeAwardCanonicalEvent) ...");
     List<BadgeDefinitionReputationEvent> matchingBadgeDefinitionReputationEventList = cacheBadgeDefinitionReputationEventServiceIF.findByMatching(curatedBadgeAwardCanonicalEvent);
     log.debug("... returned matchingBadgeDefinitionReputationEventList:\n{}",
        matchingBadgeDefinitionReputationEventList.stream().map(BadgeDefinitionReputationEvent::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-
     List<AddressTag> addressTagStream = matchingBadgeDefinitionReputationEventList.stream().map(AddressableEvent::asAddressableEventAddressTag).toList();
     log.debug("... matchingBadgeDefinitionReputationEventList.map(AddressableEvent::asAddressableEventAddressTag)...\n{}",
        addressTagStream.stream().map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
-
     PubKeyTag recipientPubKeyTag = new PubKeyTag(recipientPublicKey);
     List<BadgeSetsEvent> recipientBadgeSetsEventListThatMatchBadgeDefinitionReputationEvent =
        matchingBadgeDefinitionReputationEventList.stream().map(badgeDefinitionReputationEvent ->
@@ -91,7 +88,6 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
             return badgeSetsEvent;
           })
           .toList();
-
     log.debug("... calling processIncomingFollowSetsBadgeSetsEvents(recipientBadgeSetsEventListThatMatchBadgeDefinitionReputationEvent) ...");
     return processIncomingFollowSetsBadgeSetsEvents(recipientBadgeSetsEventListThatMatchBadgeDefinitionReputationEvent, fromRelay);
   }
@@ -99,13 +95,11 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingFollowSetsEvent, @NonNull Relay fromRelay) {
     log.info("processing incoming FollowSetsEvent\n{}", incomingFollowSetsEvent.createPrettyPrintJson());
-
     Optional<GenericEventRecord> existingEvent = cacheServiceIF.getEventByEventId(incomingFollowSetsEvent.getId());
     if (existingEvent.isPresent()) {
       log.info("FollowSetsEvent already exists, just return it");
       return existingEvent;
     }
-
     PubKeyTag recipientPubKeyTag = incomingFollowSetsEvent.getTypeSpecificTags(PubKeyTag.class).getFirst();
     log.debug("(1of9) getting incomingFollowSetsEvent's BadgeSetsEventList...");
     Map<AddressTag, BadgeSetsEvent> reconstructedFollowSetsEventBadgeSetsEvents =
@@ -114,27 +108,24 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
              Collectors.toMap(
                 Function.identity(),
                 addressTag -> cacheBadgeSetsEventServiceIF.getByExpanded(addressTag).orElseThrow()));
-
     FollowSetsEvent reconstructedIncomingFollowSetsEvent = new FollowSetsEvent(
        incomingFollowSetsEvent.asGenericEventRecord(),
        reconstructedFollowSetsEventBadgeSetsEvents.values().stream().toList());
-
     List<BadgeSetsEvent> incomingFollowSetBadgeSetsEvents = reconstructedIncomingFollowSetsEvent.getBadgeSetsEventList();
-
-    log.debug("(2of9) created reconstructedFollowSetsEventBadgeSetsEvents Map-AddressTag, BadgeSetsEvent-:\n{}",
+    log.debug("(2of9) created reconstructedFollowSetsEventBadgeSetsEvents, curatedBadgeAwardCanonicalEventList size [{}] Map-AddressTag, BadgeSetsEvent-:\n{}",
+       incomingFollowSetBadgeSetsEvents.stream()
+          .map(BadgeSetsEvent::getCuratedBadgeAwardCanonicalEventList)
+          .map(List::size).collect(Collectors.toSet()),
        incomingFollowSetBadgeSetsEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-
     List<FollowSetsEvent> existingFollowSetsEvents = cacheFollowSetsEventServiceIF.getBy(recipientPubKeyTag);
     if (existingFollowSetsEvents.isEmpty()) {
       log.debug("no existing FollowSetsEvent found- skip BadgeSetsEvent filtering and directly process incoming FollowSetsEvent:\n{}", reconstructedIncomingFollowSetsEvent.createPrettyPrintJson());
       return processIncomingEventInternal(reconstructedIncomingFollowSetsEvent, fromRelay);
     }
-
     if (existingFollowSetsEvents.size() > 1) {
       log.debug("***** WARNING: db contains more than one FollowSetsEvent:\n{}",
          existingFollowSetsEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
     }
-
     FollowSetsEvent existingFollowSetsEvent = existingFollowSetsEvents.stream().max(Comparator.comparing(BaseEvent::getCreatedAt)).stream().findFirst().orElseThrow();
     log.debug("proceeding with most recent db FollowSetsEvent...:\n{}", existingFollowSetsEvent.createPrettyPrintJson());
 
@@ -153,8 +144,14 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
       return processIncomingEventInternal(reconstructedIncomingFollowSetsEvent, fromRelay);
     }
 
-    if (new HashSet<>(existingBadgeSetsEventList).containsAll(incomingFollowSetBadgeSetsEvents))
+    if (new HashSet<>(existingBadgeSetsEventList).containsAll(incomingFollowSetBadgeSetsEvents)) {
+      log.debug("return existingBadgeSetsEventList with curedBadgeAwardEvent count [{}] since it already contains all incomingFollowSetBadgeSetsEvents:\n{}",
+         existingBadgeSetsEventList.stream()
+            .map(BadgeSetsEvent::getCuratedBadgeAwardCanonicalEventList)
+            .map(List::size).collect(Collectors.toSet()),
+         existingFollowSetsEvent.createPrettyPrintJson());
       return Optional.of(existingFollowSetsEvent.asGenericEventRecord());
+    }
 
     return processIncomingEventInternal(reconstructedIncomingFollowSetsEvent, fromRelay);
   }
@@ -168,9 +165,11 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
           cacheBadgeSetsEventServiceIF
              .getEvent(genericEventRecord.getId(), genericEventRecord.getRelayTag().orElseThrow().getRelay())
              .stream()).toList();
-    log.debug("... (4of9) filteredBadgeSetsEventList contains:\n{}",
+    log.debug("... (4of9) filteredBadgeSetsEventList curedBadgeAwardEvent count [{}] contains:\n{}",
+       filteredBadgeSetsEventList.stream()
+          .map(BadgeSetsEvent::getCuratedBadgeAwardCanonicalEventList)
+          .map(List::size).collect(Collectors.toSet()),
        filteredBadgeSetsEventList.stream().map(BadgeSetsEvent::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-
     FollowSetsEvent newFollowSetsEvent = new FollowSetsEvent(
        superconductorInstanceIdentity,
        filteredBadgeSetsEventList,
@@ -183,7 +182,6 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
   public Optional<GenericEventRecord> processIncomingEventInternal(@NonNull FollowSetsEvent followSetsEvent, @NonNull Relay fromRelay) {
     log.debug("(6of9) ... calling super.processIncomingEvent(followSetsEvent) ...");
     super.processIncomingEvent(followSetsEvent, new Relay(superconductorRelayUrl));
-
     log.debug("(8of9) ... calling badgeAwardReputationEventKindTypePlugin.processIncomingEvent(...) ...");
     badgeAwardReputationEventKindTypePlugin.processIncomingEvent(followSetsEvent, fromRelay);
 
@@ -195,7 +193,6 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
       deletePrevious(presentFollowSetsEvent);
       log.debug("(7.4of9) ... done");
     });
-
     log.debug("(9of9) ... done.  returning followSetsEvent.asGenericEventRecord():\n  {}",
        followSetsEvent.createPrettyPrintJson());
     return Optional.of(followSetsEvent.asGenericEventRecord());
@@ -206,17 +203,14 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
        cacheFollowSetsEventServiceIF.getBy(
              new PubKeyTag(followSetsEvent.getAwardRecipientPublicKey())).stream().filter(Predicate.not(followSetsEvent::equals))
           .toList();
-
     if (filteredOutNewIncomingFollowSet.size() > 1) {
 //      throw new NostrException("found more than one follow sets for a given recipient");
       log.info("****** WARNING: found more than one follow sets for recipient [{}]", followSetsEvent.getAwardRecipientPublicKey());
       log.info("****** WARNING: {}", filteredOutNewIncomingFollowSet.stream().map(
          FollowSetsEvent::createPrettyPrintJson).collect(Collectors.joining(",\n")));
     }
-
     if (filteredOutNewIncomingFollowSet.isEmpty())
       log.debug("no existing FollowSetsEvent found for recipient [{}], return Optional.empty()", followSetsEvent.getAwardRecipientPublicKey());
-
     Optional<FollowSetsEvent> max = filteredOutNewIncomingFollowSet.stream().max(Comparator.comparing(FollowSetsEvent::getCreatedAt));
     return max;
   }

@@ -72,24 +72,17 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
        incomingFollowSetsEventAsReputationEvent.getKind().getValue(),
        incomingFollowSetsEventAsReputationEvent.getKind().getName().toUpperCase(),
        incomingFollowSetsEventAsReputationEvent.createPrettyPrintJson());
-
     FollowSetsEvent materializedIncomingFollowSetsEvent =
        cacheFollowSetsEventServiceIF.materialize(incomingFollowSetsEventAsReputationEvent).orElseThrow();
     log.debug("(0ofY) ... materializedIncomingFollowSetsEvent:\n{}", materializedIncomingFollowSetsEvent.createPrettyPrintJson());
-
     List<BadgeAwardReputationEvent> existingBadgeAwardReputationEvents =
        cacheFollowSetsEventServiceIF.getBadgeAwardReputationEvents(materializedIncomingFollowSetsEvent);
-
     log.debug("(1.1ofY) ... existingBadgeAwardReputationEvents non-distinct:\n{}", existingBadgeAwardReputationEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-
     log.debug("(1.2ofY) ... existingBadgeAwardReputationEvents distinct:\n{}", existingBadgeAwardReputationEvents.stream().distinct().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-
     log.debug("(1.3ofY) ... existingBadgeAwardReputationEvents getAddressTag:\n{}", existingBadgeAwardReputationEvents.stream().map(UniqueAddressTagEvent::getAddressTag)
        .map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
-
     log.debug("(1.4ofY) ... existingBadgeAwardReputationEvents getAddressTag distinct:\n{}", existingBadgeAwardReputationEvents.stream().map(UniqueAddressTagEvent::getAddressTag).distinct()
        .map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
-
     Map<AddressTag, BadgeAwardReputationEvent> previousReputationEventsMappedByAddressTag = 
        existingBadgeAwardReputationEvents.stream().distinct().sorted(Comparator.comparing(UniqueAddressTagEvent::getCreatedAt))
        .collect(
@@ -97,25 +90,20 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
              BadgeAwardReputationEvent::getAddressTag,
              Function.identity(),
              (first, second) -> first));
-
     log.debug("(2ofY) ... previousReputationEventsMappedByAddressTag.entrySet():\n{}",
        previousReputationEventsMappedByAddressTag.entrySet().stream().map(entry ->
           entry.getKey().toStringPrettyPrint().concat(": ").concat(entry.getValue().createPrettyPrintJson()))
           .collect(Collectors.joining(",\n" )));
-
     List<BadgeAwardReputationEvent> newReputationEvents =
        updateReputationEvents(
           materializedIncomingFollowSetsEvent,
           previousReputationEventsMappedByAddressTag);
-
     log.debug("(6ofY) ... newReputationEvent:\n  {}", newReputationEvents.stream().map(BadgeAwardReputationEvent::createPrettyPrintJson));
 //    TODO: possibly reverse order below
     existingBadgeAwardReputationEvents.forEach(this::deletePreviousBadgeAwardReputationEvent); // delete old
-
     List<GenericEventRecord> genericEventRecords = newReputationEvents.stream()
        .map(newReputationEvent ->
           super.processIncomingEvent(newReputationEvent, relay)).flatMap(Optional::stream).toList();
-
     return genericEventRecords.stream().findFirst();
   }
 
@@ -182,7 +170,6 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
     if (existingFollowSetsNotEqualToIncomingFollowSets.isEmpty()) {
       log.debug("no existing FollowSetsEvent found for recipient [{}], return Optional.empty()", incomingFollowSetsEvent.getAwardRecipientPublicKey());
     }
-
     Optional<FollowSetsEvent> max = existingFollowSetsNotEqualToIncomingFollowSets.stream().max(Comparator.comparing(FollowSetsEvent::getCreatedAt));
     return max;
   }
