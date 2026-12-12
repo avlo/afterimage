@@ -95,7 +95,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
        superconductorRelayUrlTwo);
-    waitPause();
+//    waitPause();
   }
 
   @Test
@@ -104,7 +104,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
        superconductorRelayUrlTwo);
-    waitPause();
+//    waitPause();
 
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
@@ -129,9 +129,9 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
     
     soutX();
-    waitPause();
+//    waitPause();
     createEvent(count_local);
-    waitPause();
+//    waitPause();
     soutY();
     waitPauseExtended();
 
@@ -143,7 +143,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
 
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber);
-    waitPause();
+//    waitPause();
     try {
       validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_local_EventSubscriber", aImg_local_EventSubscriber, 1, EXPECTED_SCORE_AIMG_LOCAL);
     } catch (NostrCheckedException e) {
@@ -170,12 +170,12 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
     log.info("checking subscriberName [{}] actual scores [{}] vs expected score [{}]", subscriberName, scores, expectedScore);
 
     if (scores.contains(expectedScore)) {
-      String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ %s - SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ", subscriberName);
+      String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++ %s - SCORE ++++++++++++++++++++++++++++++ EXACT MATCH", subscriberName);
       log.info(startExactMatch);
       log.info(startExactMatch);
       log.info(startExactMatch);
-      log.info("{} expected score [{}] matches actual", subscriberName, expectedScore);
-      String endExactMatch = "EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ";
+      log.info("{} expected score                 [ {} ]", subscriberName, expectedScore);
+      String endExactMatch = "EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH";
       log.info(endExactMatch);
       log.info(endExactMatch);
       log.info(endExactMatch);
@@ -189,8 +189,8 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
     builder.append(startWarning);
     builder.append(startWarning);
     builder.append(startWarning);
-    builder.append(String.format("%s expected score: [%s]%n", subscriberName, expectedScore));
-    builder.append(String.format("%s   actual score: [%s]%n", subscriberName, actualScore));
+    builder.append(String.format("%s expected score:                               [ %s ]%n", subscriberName, expectedScore));
+    builder.append(String.format("%s   actual score:                               [ %s ]%n", subscriberName, actualScore));
     builder.append("--------\n");
     builder.append(String.format("%s    lower bound: [%s]%n", subscriberName, lowerBound));
     builder.append("--------\n");
@@ -234,7 +234,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
       System.out.printf(repeat);
     });
 
-    waitPause();
+//    waitPause();
     List<EventIF> sanityCheckSuperconductorRelayUrlEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -249,7 +249,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
     }
     log.debug("correct scRelayExpectedCount: [{}], ", scRelayExpectedCount);
 
-    waitPause();
+//    waitPause();
     List<EventIF> sanityCheckSuperconductorRelayUrlTwoEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
