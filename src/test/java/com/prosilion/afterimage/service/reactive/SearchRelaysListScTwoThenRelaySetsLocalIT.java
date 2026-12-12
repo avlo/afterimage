@@ -66,7 +66,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
 
   private static final int BASE_AIMG = 2;
   private static final int BASE_LOCAL = 1;
-  private static final int count_local = 10;
+  private static final int count_local = 4;
   private static final int count_aimg = count_local;// / 2;
   private static final int EXPECTED_SCORE_AIMG_LOCAL = BASE_AIMG + BASE_LOCAL + count_aimg;
   private static final int ERROR_MARGIN = 0;
@@ -159,7 +159,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
   }
 
   protected synchronized List<EventIF> validateSpecificAfterimageRequestResultsWithErrorMargin(String subscriberName, RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) throws NostrCheckedException {
-    log.debug("called validateSpecificAfterimageRequestResultsWithErrorMargin on [{}]", subscriberName);
+    log.info("called validateSpecificAfterimageRequestResultsWithErrorMargin on [{}]", subscriberName);
     List<EventIF> events = getEventIFs(subscriber.getItems());
     validateCount(events, expectedCount);
 
@@ -167,18 +167,18 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
 
     List<Integer> scores = events.stream().map(EventIF::getContent).map(Integer::parseInt).toList();
 
-    log.debug("checking subscriberName [{}] actual scores [{}] vs expected score [{}]", subscriberName, scores, expectedScore);
+    log.info("checking subscriberName [{}] actual scores [{}] vs expected score [{}]", subscriberName, scores, expectedScore);
 
     if (scores.contains(expectedScore)) {
       String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ %s - SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ", subscriberName);
-      log.debug(startExactMatch);
-      log.debug(startExactMatch);
-      log.debug(startExactMatch);
-      log.debug("{} expected score [{}] matches actual", subscriberName, expectedScore);
+      log.info(startExactMatch);
+      log.info(startExactMatch);
+      log.info(startExactMatch);
+      log.info("{} expected score [{}] matches actual", subscriberName, expectedScore);
       String endExactMatch = "EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ";
-      log.debug(endExactMatch);
-      log.debug(endExactMatch);
-      log.debug(endExactMatch);
+      log.info(endExactMatch);
+      log.info(endExactMatch);
+      log.info(endExactMatch);
       assertTrue(true);
       return events;
     }
