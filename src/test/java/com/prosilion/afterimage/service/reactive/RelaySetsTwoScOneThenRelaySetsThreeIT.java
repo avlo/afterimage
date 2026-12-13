@@ -68,7 +68,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
 
   private static final int BASE_AIMG = 2;
   private static final int BASE_LOCAL = 1;
-  private static final int count_local = 6;
+  private static final int count_local = 20;
   private static final int count_aimg = count_local;// / 2;
   private static final int EXPECTED_SCORE_AIMG_1_2 = BASE_AIMG + BASE_LOCAL + count_aimg;
   private static final int EXPECTED_SCORE_AIMG_LOCAL = EXPECTED_SCORE_AIMG_1_2;// BASE_AIMG + BASE_LOCAL + count_local;
