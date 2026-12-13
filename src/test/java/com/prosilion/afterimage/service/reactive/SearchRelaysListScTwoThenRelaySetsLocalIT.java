@@ -93,20 +93,15 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
        afterimageRelayUrlLocal);
     waitPause();
 
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo);
-//    waitPause();
+    IntStream.range(0, BASE_AIMG).forEach(i ->
+       submitSCEvent(
+          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+          superconductorRelayUrlTwo));
+    waitPause();
   }
 
   @Test
   void testFollowSetsEvent() throws InterruptedException {
-    waitPause();
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo);
-//    waitPause();
-
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrl,
@@ -128,7 +123,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
 
     submitRelayEvent_WithDuration(
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
-    
+
     soutX();
 //    waitPause();
     createEvent(count_local);
