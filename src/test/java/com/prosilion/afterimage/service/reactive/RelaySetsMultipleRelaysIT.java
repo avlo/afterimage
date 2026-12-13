@@ -47,7 +47,7 @@ public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent(
@@ -60,7 +60,7 @@ public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
        ;
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 1);
   }
 
   @Test
@@ -71,7 +71,7 @@ public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent(
@@ -84,7 +84,7 @@ public class RelaySetsMultipleRelaysIT extends AbstractDockerRelayIT {
        ;
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 1);
   }
 
   private BaseEvent createRelaysSetsEventMessage() {

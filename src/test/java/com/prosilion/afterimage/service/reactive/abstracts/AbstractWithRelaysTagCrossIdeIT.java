@@ -449,12 +449,12 @@ public abstract class AbstractWithRelaysTagCrossIdeIT extends BaseTestFixtures {
     return equals;
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, String expectedScore) {
+  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, int expectedScore) {
     return validateSpecificAfterimageRequestResults(
        getEventIFs(
           subscriber.getItems()),
        count,
-       expectedScore);
+       String.valueOf(expectedScore));
   }
 
   protected List<EventIF> validateBadgeAwardProcessingCompletion(List<GenericEventRecord> genericEventRecords, int count) {

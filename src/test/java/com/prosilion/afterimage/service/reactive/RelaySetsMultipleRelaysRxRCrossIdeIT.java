@@ -79,7 +79,7 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
        aImg_2_EventSubscriber_A);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent_WithDuration(
@@ -90,13 +90,13 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_A);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 1);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = createAImgEventSubscriber();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_B);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 1);
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
@@ -106,15 +106,15 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
        scUpvoteAndOrDownvoteEventFilter);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "2");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 2);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 2);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 2);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = createAImgEventSubscriber();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_C);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 2);
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
 // monitor tmux before submitting below event to see if sleep 5 seconds is low/high    
@@ -124,9 +124,9 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
        scUpvoteAndOrDownvoteEventFilter);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "3");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 3);
 
     submitRelayEvent_WithDuration(
        createSearchRelaysListEventMessageAbstractDockerRelay(),
@@ -137,7 +137,7 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThreeIsLocal, aImg_3_EventSubscriber_D);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, 3);
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_4 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
 // monitor tmux before submitting below event to see if sleep 5 seconds is low/high
@@ -148,10 +148,10 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
        scUpvoteAndOrDownvoteEventFilter);
 
     waitPause();
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "4");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "4");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "4");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, "4");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 4);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 4);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 4);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, 4);
   }
 
   private BaseEvent createRelaysSetsEventMessage() {

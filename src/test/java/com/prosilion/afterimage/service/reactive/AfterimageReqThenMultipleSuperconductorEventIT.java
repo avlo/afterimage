@@ -68,7 +68,7 @@ public class AfterimageReqThenMultipleSuperconductorEventIT extends AbstractWith
     TimeUnit.MILLISECONDS.sleep(1000);
 
 // subscriber gets both events, starting with the first...    
-    List<EventIF> eventIFS = validateSpecificAfterimageRequestResults(reputationRequestSubscriber, 2, "1");
+    List<EventIF> eventIFS = validateSpecificAfterimageRequestResults(reputationRequestSubscriber, 2, 1);
 
 // now validate the second    
     assertEquals("2", eventIFS.getLast().getContent());

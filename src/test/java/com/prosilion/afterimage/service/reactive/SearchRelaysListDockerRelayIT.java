@@ -52,7 +52,7 @@ public class SearchRelaysListDockerRelayIT extends AbstractDockerRelayIT {
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
@@ -64,6 +64,6 @@ public class SearchRelaysListDockerRelayIT extends AbstractDockerRelayIT {
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlTwo, aImg_2_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, 2);
   }
 }

@@ -124,7 +124,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 2);
 
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
@@ -132,7 +132,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        aImg_local_EventSubscriber_A);
 
 //    waitPause();
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, 1);
 
     submitRelayEvent(
        createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
@@ -144,14 +144,14 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, 3);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
        aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 3);
 
 //  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(

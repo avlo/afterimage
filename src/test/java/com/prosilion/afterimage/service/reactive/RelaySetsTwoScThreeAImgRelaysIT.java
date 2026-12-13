@@ -51,7 +51,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
 //  at this point, aImg2 is aware of sc1
 //  now notify aImg3 (via RELAY SETS EVENT) of aImg2's existence
@@ -62,7 +62,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 1);
   }
 
   @Test
@@ -73,7 +73,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
 //  notify local aImg1 (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
@@ -82,7 +82,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_3_EventSubscriber_A);
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 1);
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
     submitSCEvent(
@@ -93,15 +93,15 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlTwo, aImg_2_EventSubscriber_B);
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, 2);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_B);
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 2);
 
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_B);
-    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_B, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_B, 1, 2);
 
     //  notify local aImg1 (via RELAY SETS EVENT) of aImg2's existence
     submitRelayEvent_WithDuration(
@@ -110,7 +110,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_C);
-    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_C, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_C, 1, 2);
 
     submitRelayEvent_WithDuration(
        createSearchRelaysListEventMessageAbstractDockerRelay(),
@@ -119,7 +119,7 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_D = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_D);
-    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_D, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_D, 1, 2);
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
     submitSCEvent(
@@ -130,17 +130,17 @@ public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlTwo, aImg_2_EventSubscriber_C);
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_C, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_C, 1, 3);
     waitPause();
     
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_C);
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 3);
     waitPause();
     
     RequestSubscriber<BaseMessage> aImg_1_EventSubscriber_E = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_1_EventSubscriber_E);
-    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_E, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_1_EventSubscriber_E, 1, 3);
   }
 
   private BaseEvent createRelaysSetsEventMessage(String aImgUrl, String notifyAimgUrl) {

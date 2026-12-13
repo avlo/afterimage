@@ -53,7 +53,7 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
        aImg_2_EventSubscriber_A);
 
     TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 1);
 
 //  now notify 5557 (via RELAY SETS EVENT) of 5556's existence
     submitRelayEvent_WithDuration(
@@ -63,11 +63,11 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_SECONDS_NORMAL);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 1);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_B = new RequestSubscriber<>(DURATION_SECONDS_NORMAL);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_B);
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 1);
 
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_2 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
@@ -77,13 +77,13 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
     );
 
     TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "2");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 2);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 2);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 2);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_C = new RequestSubscriber<>(DURATION_SECONDS_NORMAL);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlThree, aImg_3_EventSubscriber_C);
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "2");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 2);
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_3 = createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY);
 
     submitSCEvent(
@@ -92,9 +92,9 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
     );
 
     TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, "3");
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 3);
   }
 
   private BaseEvent createRelaysSetsEventMessage() {

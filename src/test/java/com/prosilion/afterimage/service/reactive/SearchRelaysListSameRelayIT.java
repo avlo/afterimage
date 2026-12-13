@@ -75,7 +75,7 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     
     RequestSubscriber<BaseMessage> subscriber_1 = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_1);
-    validateSpecificAfterimageRequestResults(subscriber_1, 1, "1");
+    validateSpecificAfterimageRequestResults(subscriber_1, 1, 1);
 
 //    submit 2nd SC upvote event
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555"));
@@ -86,12 +86,12 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     Util.debug(log, "end wait 2nd upvote event propagates to aimg", "12 seconds", true, '5');
 
     //  check subscriber_1 has received updated score        
-    validateSpecificAfterimageRequestResults(subscriber_1, 1, "2");
+    validateSpecificAfterimageRequestResults(subscriber_1, 1, 2);
 
 //  intro 2nd subscriber    
     RequestSubscriber<BaseMessage> subscriber_2 = new RequestSubscriber<>(Duration.ofSeconds(10));
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_2);
-    validateSpecificAfterimageRequestResults(subscriber_2, 1, "2");
+    validateSpecificAfterimageRequestResults(subscriber_2, 1, 2);
 
     BadgeAwardCanonicalEvent badgeAwardDownvoteEvent = createDownvoteEventForCanonicalRecipient(new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555"));
 
@@ -101,13 +101,13 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     Util.debug(log, "start wait SC downvote event propagates to aimg", "12 seconds", true, '7');
 
 //  check subscriber_1 has received updated score    
-    validateSpecificAfterimageRequestResults(subscriber_1, 1, "1");
+    validateSpecificAfterimageRequestResults(subscriber_1, 1, 1);
 //  check subscriber_2 has received updated score    
-    validateSpecificAfterimageRequestResults(subscriber_2, 1, "1");
+    validateSpecificAfterimageRequestResults(subscriber_2, 1, 1);
 
     RequestSubscriber<BaseMessage> subscriber_3 = new RequestSubscriber<>(Duration.ofSeconds(10));
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_3);
-    validateSpecificAfterimageRequestResults(subscriber_3, 1, "1");
+    validateSpecificAfterimageRequestResults(subscriber_3, 1, 1);
   }
 
   protected Relay getSuperconductorRelay() {

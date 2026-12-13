@@ -71,7 +71,7 @@
 //    TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
 //
 //// subscriber gets both events, starting with the first...    
-//    List<EventIF> eventIFS = validateSpecificAfterimageRequestResults(reputationRequestSubscriber, 1, "2");
+//    List<EventIF> eventIFS = validateSpecificAfterimageRequestResults(reputationRequestSubscriber, 1, 2);
 //
 //// now validate the second    
 ////    assertEquals("2", eventIFS.getLast().getContent());

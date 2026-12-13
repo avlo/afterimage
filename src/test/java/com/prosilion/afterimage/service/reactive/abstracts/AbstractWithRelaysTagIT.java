@@ -444,12 +444,12 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   }
 
   protected List<EventIF> validateSpecificAfterimageRequestResults(
-     RequestSubscriber<BaseMessage> subscriber, int expectedCount, String expectedScore) {
+     RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) {
     return
        validateSpecificAfterimageRequestResults(
           getEventIFs(subscriber.getItems()),
           expectedCount,
-          expectedScore);
+          String.valueOf(expectedScore));
   }
 
   protected List<EventIF> validateBadgeAwardProcessingCompletion(List<GenericEventRecord> genericEventRecords, int count) {

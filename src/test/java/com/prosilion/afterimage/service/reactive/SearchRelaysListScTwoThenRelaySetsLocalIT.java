@@ -112,7 +112,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
        afterimageRelayUrl,
        aImg_local_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, 1);
 
     submitRelayEvent(
        createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
@@ -124,7 +124,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
        afterimageRelayUrl,
        aImg_local_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, 3);
 
     submitRelayEvent_WithDuration(
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
