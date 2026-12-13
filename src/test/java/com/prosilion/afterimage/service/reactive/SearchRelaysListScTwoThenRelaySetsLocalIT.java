@@ -112,7 +112,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
        afterimageRelayUrl,
        aImg_local_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, 1);
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, BASE_LOCAL);
 
     submitRelayEvent(
        createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
@@ -124,7 +124,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
        afterimageRelayUrl,
        aImg_local_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_B, 1, BASE_AIMG + BASE_LOCAL);
 
     submitRelayEvent_WithDuration(
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
@@ -243,7 +243,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
           superconductorRelayUrl,
           DURATION_MINUTES_DEBUG));
-    int scRelayExpectedCount = (count / 2) + 1;
+    int scRelayExpectedCount = (count / 2) + BASE_LOCAL;
     if (sanityCheckSuperconductorRelayUrlEvents.size() != scRelayExpectedCount) {
       System.out.printf("sanityCheckSuperconductorRelayUrlEvents expected count [%s] but was [%s]\n", scRelayExpectedCount, sanityCheckSuperconductorRelayUrlEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlEvents shat the bed");
@@ -258,7 +258,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
           superconductorRelayUrlTwo,
           DURATION_MINUTES_DEBUG));
-    int scRelayTwoExpectedCount = (count / 2) + 2;
+    int scRelayTwoExpectedCount = (count / 2) + BASE_AIMG;
     if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != scRelayTwoExpectedCount) {
       System.out.printf("sanityCheckSuperconductorRelayUrlTwoEvents expected count [%s] but was [%s]\n", scRelayTwoExpectedCount, sanityCheckSuperconductorRelayUrlTwoEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlTwoEvents shat the bed");
