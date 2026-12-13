@@ -55,6 +55,7 @@ import java.util.stream.IntStream;
    "superconductor.event.curation.active=true"
 })
 @Slf4j
+// 12 / 12 6:52pm
 public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT {
   public static final Duration DURATION_SECONDS_EXTENDED = DURATION_SECONDS_5;
 
@@ -67,10 +68,10 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
 
   private static final int BASE_AIMG = 2;
   private static final int BASE_LOCAL = 1;
-  private static final int count_local = 10;
-  private static final int count_aimg = count_local / 2;
-  private static final int EXPECTED_SCORE_AIMG_1_2 = BASE_AIMG + count_aimg;
-  private static final int EXPECTED_SCORE_AIMG_LOCAL = BASE_AIMG + BASE_LOCAL + count_local;
+  private static final int count_local = 6;
+  private static final int count_aimg = count_local;// / 2;
+  private static final int EXPECTED_SCORE_AIMG_1_2 = BASE_AIMG + BASE_LOCAL + count_aimg;
+  private static final int EXPECTED_SCORE_AIMG_LOCAL = EXPECTED_SCORE_AIMG_1_2;// BASE_AIMG + BASE_LOCAL + count_local;
   private static final int ERROR_MARGIN = 0;
 
   private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
@@ -128,32 +129,24 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
 
     validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, "2");
 
-    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitRelayEvent(
+       createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+       afterimageRelayUrlTwo);
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
-       afterimageRelayUrlLocal,
-       aImg_local_EventSubscriber_A);
+       afterimageRelayUrlTwo,
+       aImg_2_EventSubscriber_B);
 
-//    waitPause();
-    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, "1");
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "3");
 
-//    submitRelayEvent(
-//       createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-//       afterimageRelayUrlTwo);
-//    waitPause();
+    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
+       afterimageRelayUrlThree,
+       aImg_3_EventSubscriber_A);
 
-//    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
-//       afterimageRelayUrlTwo,
-//       aImg_2_EventSubscriber_B);
-//
-//    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, "3");
-//
-//    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
-//       afterimageRelayUrlThree,
-//       aImg_3_EventSubscriber_A);
-//
-//    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, "3");
 
 //  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
@@ -162,9 +155,9 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
     waitPause();
 
     soutX();
-    waitPause();
+//    waitPause();
     createEvent(count_local);
-    waitPause();
+//    waitPause();
     soutY();
     waitPauseExtended();
 
@@ -177,7 +170,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber);
     waitPause();
-    
+
     List<NostrCheckedException> nostrCheckedExceptions = new ArrayList<>();
     try {
       validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_2_EventSubscriber", aImg_2_EventSubscriber, 1, EXPECTED_SCORE_AIMG_1_2);
@@ -204,7 +197,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
     } catch (NostrCheckedException e) {
       nostrCheckedExceptions.add(e);
     }
-    
+
     if (!nostrCheckedExceptions.isEmpty()) {
       System.out.printf("[%s] nostrCheckedExceptions occurred:\n", nostrCheckedExceptions.size());
       System.out.println(nostrCheckedExceptions.stream()
@@ -223,7 +216,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
     List<Integer> scores = events.stream().map(EventIF::getContent).map(Integer::parseInt).toList();
 
     log.debug("checking subscriberName [{}] actual scores [{}] vs expected score [{}]", subscriberName, scores, expectedScore);
-    
+
     if (scores.contains(expectedScore)) {
       String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ %s - SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ", subscriberName);
       log.debug(startExactMatch);

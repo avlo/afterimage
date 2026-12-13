@@ -1,20 +1,20 @@
 package com.prosilion.afterimage.service.event.plugin.sc;
 
+import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;
+import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
 import com.prosilion.nostr.event.curated.BadgeSetsEvent;
 import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.PubKeyTag;
-import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeSetsEventServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedBadgeAwardCanonicalEventServiceIF;
-import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.NonPublishingEventKindPlugin;
@@ -22,83 +22,96 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Slf4j
 public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
   private final Identity superconductorInstanceIdentity;
   private final String superconductorRelayUrl;
   private final CacheBadgeSetsEventServiceIF cacheBadgeSetsEventServiceIF;
-  private final CacheCuratedBadgeAwardCanonicalEventServiceIF cacheCuratedBadgeAwardCanonicalEventServiceIF;
   private final DeleteEventServiceIF deleteEventServiceIF;
-  private final CacheServiceIF cacheServiceIF;
 
   public BadgeSetsEventKindPlugin(
      @NonNull Identity superconductorInstanceIdentity,
      @NonNull String superconductorRelayUrl,
      @NonNull CacheBadgeSetsEventServiceIF cacheBadgeSetsEventServiceIF,
-     @NonNull CacheCuratedBadgeAwardCanonicalEventServiceIF cacheCuratedBadgeAwardCanonicalEventServiceIF,
      @NonNull DeleteEventServiceIF deleteEventServiceIF,
-     @NonNull EventPlugin eventPlugin,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull EventPlugin eventPlugin) {
     super(eventPlugin);
     this.superconductorInstanceIdentity = superconductorInstanceIdentity;
     this.superconductorRelayUrl = superconductorRelayUrl;
     this.cacheBadgeSetsEventServiceIF = cacheBadgeSetsEventServiceIF;
-    this.cacheCuratedBadgeAwardCanonicalEventServiceIF = cacheCuratedBadgeAwardCanonicalEventServiceIF;
     this.deleteEventServiceIF = deleteEventServiceIF;
-    this.cacheServiceIF = cacheServiceIF;
   }
 
-  //  TODO: examine re-arch of EventPluginIF such that processIncomingEvent(...) returns BadgeSetsEvent instead of GenericEventRecord  
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingBadgeSetsEvent, @NonNull Relay fromRelay) {
     log.info("processing incoming badgeSetsEvent\n{}", incomingBadgeSetsEvent.createPrettyPrintJson());
 
-    if (cacheServiceIF.getEventByEventId(incomingBadgeSetsEvent.getId()).isPresent()) {
-      log.info("return already existing identical incomingBadgeSetsEvent");
-      return Optional.of(incomingBadgeSetsEvent.asGenericEventRecord());
-    }
-
     PubKeyTag recipientPubKeyTag = incomingBadgeSetsEvent.requireFirstTag(PubKeyTag.class);
     AddressTag badgeDefinitionReputationEventAsAddressTag = incomingBadgeSetsEvent.requireFirstTag(AddressTag.class);
+    Optional<BadgeSetsEvent> current = cacheBadgeSetsEventServiceIF.getBy(recipientPubKeyTag, badgeDefinitionReputationEventAsAddressTag);
+    BadgeSetsEvent incoming = cacheBadgeSetsEventServiceIF.materialize(incomingBadgeSetsEvent)
+       .orElseThrow(() -> new NostrException("Could not resolve BadgeSets " + incomingBadgeSetsEvent.getId()));
+    BadgeMerge merge = merge(current, List.of(incoming));
+    if (merge.addedVotes().isEmpty()) {
+      return current.map(BaseEvent::asGenericEventRecord);
+    }
+    return Optional.of(persistMerged(merge.badgeSets(), fromRelay));
+  }
 
-    Optional<BadgeSetsEvent> existingBadgeSetsEventOpt = cacheBadgeSetsEventServiceIF.getBy(recipientPubKeyTag, badgeDefinitionReputationEventAsAddressTag);
+  record BadgeMerge(BadgeSetsEvent badgeSets, List<CuratedBadgeAwardCanonicalEvent> addedVotes) {}
 
-    if (existingBadgeSetsEventOpt.isPresent()) {
-      if (existingBadgeSetsEventOpt.get().equalsSoft(incomingBadgeSetsEvent.asGenericEventRecord())) {
-        log.info("return already existing softEquals existingBadgeSetsEvent");
-        return existingBadgeSetsEventOpt.map(BaseEvent::asGenericEventRecord);
+  BadgeMerge merge(Optional<BadgeSetsEvent> current, List<BadgeSetsEvent> incoming) {
+    BadgeDefinitionReputationEvent definition = incoming.getFirst().getBadgeDefinitionReputationEvent();
+    Map<String, CuratedBadgeAwardCanonicalEvent> byVoteId = new LinkedHashMap<>();
+    Set<String> wrapperIds = new HashSet<>();
+    List<CuratedBadgeAwardCanonicalEvent> added = new ArrayList<>();
+
+    current.ifPresent((BadgeSetsEvent stored) -> {
+      for (CuratedBadgeAwardCanonicalEvent award : resolvedAwards(stored)) {
+        wrapperIds.add(award.getId());
+        byVoteId.putIfAbsent(OriginalVoteId.fromCurated(award), award);
+      }
+    });
+    for (BadgeSetsEvent badgeSets : incoming) {
+      for (CuratedBadgeAwardCanonicalEvent award : resolvedAwards(badgeSets)) {
+        if (wrapperIds.add(award.getId())
+            && byVoteId.putIfAbsent(OriginalVoteId.fromCurated(award), award) == null) {
+          added.add(award);
+        }
       }
     }
-
-    BadgeSetsEvent materializedIncomingBadgeSetsEvent = cacheBadgeSetsEventServiceIF.materialize(incomingBadgeSetsEvent).orElseThrow();
-
-    List<CuratedBadgeAwardCanonicalEvent> existingCuratedBadgeAwardCanonicalEvents = existingBadgeSetsEventOpt.stream().map(BadgeSetsEvent::getCuratedBadgeAwardCanonicalEventList).flatMap(Collection::stream).toList();
-
-    List<String> incomingBadgeSetsEventCuratedUpvoteEventIds = incomingBadgeSetsEvent.getTypeSpecificTags(EventTag.class).stream().map(EventTag::eventId).toList();
-
-    List<String> newUniqueCuratedBadgeAwardCanonicalEventIds = incomingBadgeSetsEventCuratedUpvoteEventIds.stream().filter(eventId -> !existingCuratedBadgeAwardCanonicalEvents.stream().map(BaseEvent::getId).toList().contains(eventId)).toList();
-
-    List<CuratedBadgeAwardCanonicalEvent> newCuratedBadgeAwardCanonicalEventList = newUniqueCuratedBadgeAwardCanonicalEventIds.stream().map(newUniqueCuratedBadgeAwardCanonicalEventId -> cacheCuratedBadgeAwardCanonicalEventServiceIF.getEvent(newUniqueCuratedBadgeAwardCanonicalEventId, incomingBadgeSetsEvent.requireFirstTag(RelayTag.class).getRelay())).flatMap(Optional::stream).toList();
-
-    ArrayList<CuratedBadgeAwardCanonicalEvent> updatedCuratedBadgeAwardCanonicalEventList = new ArrayList<>();
-    updatedCuratedBadgeAwardCanonicalEventList.addAll(existingCuratedBadgeAwardCanonicalEvents);
-    updatedCuratedBadgeAwardCanonicalEventList.addAll(newCuratedBadgeAwardCanonicalEventList);
-
-    if (new HashSet<>(incomingBadgeSetsEventCuratedUpvoteEventIds).containsAll(updatedCuratedBadgeAwardCanonicalEventList.stream().map(EventIF::getId).toList())) {
-      return super.processIncomingEvent(materializedIncomingBadgeSetsEvent, fromRelay);
+    if (added.isEmpty() && current.isPresent()) {
+      return new BadgeMerge(current.orElseThrow(), List.of());
     }
+    BadgeSetsEvent merged = new BadgeSetsEvent(
+       superconductorInstanceIdentity, definition, List.copyOf(byVoteId.values()), new Relay(superconductorRelayUrl));
+    return new BadgeMerge(merged, List.copyOf(added));
+  }
 
-    BadgeSetsEvent newBadgeSetsEvent = materializedIncomingBadgeSetsEvent.createNewFromExisting(superconductorInstanceIdentity, updatedCuratedBadgeAwardCanonicalEventList);
+  private List<CuratedBadgeAwardCanonicalEvent> resolvedAwards(BadgeSetsEvent badgeSets) {
+    List<CuratedBadgeAwardCanonicalEvent> awards = badgeSets.getCuratedBadgeAwardCanonicalEventList();
+    Set<String> wrapperIds = new HashSet<>(awards.stream().map(EventIF::getId).toList());
+    Set<String> references = new HashSet<>(badgeSets.getTypeSpecificTags(EventTag.class).stream().map(EventTag::eventId).toList());
+    if (references.isEmpty() || !references.equals(wrapperIds)) {
+      throw new NostrException("Could not resolve all curated awards for BadgeSets " + badgeSets.getId());
+    }
+    PublicKey recipient = badgeSets.requireFirstTag(PubKeyTag.class).getPublicKey();
+    if (awards.stream().anyMatch((CuratedBadgeAwardCanonicalEvent award) -> !recipient.equals(award.getAwardRecipientPublicKey()))) {
+      throw new NostrException("BadgeSets " + badgeSets.getId() + " references an award for another recipient");
+    }
+    return awards;
+  }
 
-//    below saves and then deletes same badgesetsevent
-//    existingBadgeSetsEventOpt.ifPresent(this::checkDelete);
-    Optional<GenericEventRecord> genericEventRecord = super.processIncomingEvent(newBadgeSetsEvent, fromRelay);
-    return genericEventRecord;
+  GenericEventRecord persistMerged(BadgeSetsEvent badgeSets, Relay fromRelay) {
+    return super.processIncomingEvent(badgeSets, fromRelay)
+       .orElseThrow(() -> new NostrException("Could not save merged BadgeSets " + badgeSets.getId()));
   }
 
   public void checkDelete(BadgeSetsEvent previousBadgeSetsEvent) {

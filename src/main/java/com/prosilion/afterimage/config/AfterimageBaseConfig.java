@@ -25,7 +25,6 @@ import com.prosilion.superconductor.autoconfigure.curation.plugin.kind.CuratedBa
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeDefinitionReputationEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeSetsEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.ReputationCalculationServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.event.award.CacheCuratedBadgeAwardCanonicalEventService;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.definition.CacheCuratedBadgeDefinitionGenericEventService;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.sets.CacheBadgeSetsEventService;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.sets.CacheFollowSetsEventService;
@@ -84,8 +83,7 @@ public abstract class AfterimageBaseConfig {
      @NonNull NotifierService notifierService,
      @NonNull ReputationCalculationServiceIF reputationCalculationServiceIF,
      @NonNull CacheFollowSetsEventService cacheFollowSetsEventService,
-     @NonNull DeleteEventServiceIF deleteEventServiceIF,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull DeleteEventServiceIF deleteEventServiceIF) {
     return new BadgeAwardReputationEventKindTypePlugin(
        superconductorRelayUrl,
        superconductorInstanceIdentity,
@@ -95,8 +93,7 @@ public abstract class AfterimageBaseConfig {
           eventPlugin),
        reputationCalculationServiceIF,
        cacheFollowSetsEventService,
-       deleteEventServiceIF,
-       cacheServiceIF);
+       deleteEventServiceIF);
   }
 
   @Bean("badgeSetsEventKindPlugin")
@@ -104,18 +101,14 @@ public abstract class AfterimageBaseConfig {
      @NonNull Identity superconductorInstanceIdentity,
      @NonNull String superconductorRelayUrl,
      @NonNull CacheBadgeSetsEventService cacheBadgeSetsEventService,
-     @NonNull CacheCuratedBadgeAwardCanonicalEventService cacheCuratedBadgeAwardCanonicalEventService,
      @NonNull DeleteEventServiceIF deleteEventServiceIF,
-     @NonNull EventPlugin eventPlugin,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull EventPlugin eventPlugin) {
     return new BadgeSetsEventKindPlugin(
        superconductorInstanceIdentity,
        superconductorRelayUrl,
        cacheBadgeSetsEventService,
-       cacheCuratedBadgeAwardCanonicalEventService,
        deleteEventServiceIF,
-       eventPlugin,
-       cacheServiceIF);
+       eventPlugin);
   }
 
   @Bean
@@ -157,8 +150,6 @@ public abstract class AfterimageBaseConfig {
      @NonNull @Qualifier("followSetsEventKindPlugin") FollowSetsEventKindPlugin followSetsEventKindPlugin,
      @NonNull CuratedBadgeAwardCanonicalEventKindPlugin curatedBadgeAwardCanonicalEventKindPlugin,
      @NonNull Identity afterimageInstanceIdentity,
-     @NonNull CacheCuratedBadgeAwardCanonicalEventService cacheCuratedBadgeAwardCanonicalEventService,
-     @NonNull CacheFollowSetsEventService cacheFollowSetsEventService,
      @NonNull CacheServiceIF cacheServiceIF,
      @NonNull RecipientUpdateLock recipientUpdateLock) {
     return new UniversalVoteEventKindPlugin(
@@ -167,8 +158,6 @@ public abstract class AfterimageBaseConfig {
        followSetsEventKindPlugin,
        curatedBadgeAwardCanonicalEventKindPlugin,
        afterimageInstanceIdentity,
-       cacheCuratedBadgeAwardCanonicalEventService,
-       cacheFollowSetsEventService,
        cacheServiceIF,
        recipientUpdateLock);
   }

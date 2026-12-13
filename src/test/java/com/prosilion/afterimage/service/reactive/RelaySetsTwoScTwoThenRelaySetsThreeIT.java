@@ -55,6 +55,7 @@ import java.util.stream.IntStream;
    "superconductor.event.curation.active=true"
 })
 @Slf4j
+// 12 / 12 2:27 pm
 public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT {
   public static final Duration DURATION_SECONDS_EXTENDED = DURATION_SECONDS_5;
 

@@ -1,8 +1,8 @@
 package com.prosilion.afterimage.service.event.plugin.sc;
 
 import com.prosilion.afterimage.service.RecipientUpdateLock;
+import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
-import com.prosilion.nostr.event.AddressableEvent;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.DeletionEvent;
 import com.prosilion.nostr.event.EventIF;
@@ -25,23 +25,18 @@ import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.PublishingEventKindPlugin;
 import com.prosilion.superconductor.base.service.request.subscriber.NotifierService;
 import lombok.NonNull;
-import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.function.Function;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-@Slf4j
-public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // kind 30_000
+public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   private final Identity superconductorInstanceIdentity;
-  private final String superconductorRelayUrl;
+  private final Relay localRelay;
   private final CacheFollowSetsEventServiceIF cacheFollowSetsEventServiceIF;
   private final CacheBadgeSetsEventServiceIF cacheBadgeSetsEventServiceIF;
   private final CacheBadgeDefinitionReputationEventServiceIF cacheBadgeDefinitionReputationEventServiceIF;
@@ -64,7 +59,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
      @NonNull RecipientUpdateLock recipientUpdateLock) {
     super(notifierService, eventPlugin);
     this.superconductorInstanceIdentity = superconductorInstanceIdentity;
-    this.superconductorRelayUrl = superconductorRelayUrl;
+    this.localRelay = new Relay(superconductorRelayUrl);
     this.cacheFollowSetsEventServiceIF = cacheFollowSetsEventServiceIF;
     this.cacheBadgeSetsEventServiceIF = cacheBadgeSetsEventServiceIF;
     this.cacheBadgeDefinitionReputationEventServiceIF = cacheBadgeDefinitionReputationEventServiceIF;
@@ -72,199 +67,105 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin { // ki
     this.badgeAwardReputationEventKindTypePlugin = badgeAwardReputationEventKindTypePlugin;
     this.cacheServiceIF = cacheServiceIF;
     this.recipientUpdateLock = recipientUpdateLock;
-    log.debug("using superconductorRelayUrl: [{}]", superconductorRelayUrl);
   }
 
-  Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(@NonNull CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, @NonNull Relay fromRelay) {
-    log.info("processIncomingCuratedBadgeAwardCanonicalEvent(CuratedBadgeAwardCanonicalEvent):\n{}", curatedBadgeAwardCanonicalEvent.createPrettyPrintJson());
-    PublicKey recipientPublicKey = curatedBadgeAwardCanonicalEvent.getAwardRecipientPublicKey();
-    log.debug("calling cacheBadgeDefinitionReputationEventServiceIF.findByMatching(curatedBadgeAwardCanonicalEvent) ...");
-    List<BadgeDefinitionReputationEvent> matchingBadgeDefinitionReputationEventList = cacheBadgeDefinitionReputationEventServiceIF.findByMatching(curatedBadgeAwardCanonicalEvent);
-    log.debug("... returned matchingBadgeDefinitionReputationEventList:\n{}",
-       matchingBadgeDefinitionReputationEventList.stream().map(BadgeDefinitionReputationEvent::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    List<AddressTag> addressTagStream = matchingBadgeDefinitionReputationEventList.stream().map(AddressableEvent::asAddressableEventAddressTag).toList();
-    log.debug("... matchingBadgeDefinitionReputationEventList.map(AddressableEvent::asAddressableEventAddressTag)...\n{}",
-       addressTagStream.stream().map(AddressTag::toStringPrettyPrint).collect(Collectors.joining(",\n")));
-    PubKeyTag recipientPubKeyTag = new PubKeyTag(recipientPublicKey);
-    List<BadgeSetsEvent> recipientBadgeSetsEventListThatMatchBadgeDefinitionReputationEvent =
-       matchingBadgeDefinitionReputationEventList.stream().map(badgeDefinitionReputationEvent ->
-          {
-            BadgeSetsEvent badgeSetsEvent = constructFromIncoming(curatedBadgeAwardCanonicalEvent, badgeDefinitionReputationEvent, recipientPubKeyTag);
-            return badgeSetsEvent;
-          })
-          .toList();
-    log.debug("... calling processIncomingFollowSetsBadgeSetsEvents(recipientBadgeSetsEventListThatMatchBadgeDefinitionReputationEvent) ...");
-    return processIncomingFollowSetsBadgeSetsEvents(recipientBadgeSetsEventListThatMatchBadgeDefinitionReputationEvent, fromRelay);
+  Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(
+     @NonNull CuratedBadgeAwardCanonicalEvent award, @NonNull Relay fromRelay) {
+    List<BadgeSetsEvent> incoming = cacheBadgeDefinitionReputationEventServiceIF.findByMatching(award).stream()
+       .map((BadgeDefinitionReputationEvent definition) ->
+          new BadgeSetsEvent(superconductorInstanceIdentity, definition, award, localRelay))
+       .toList();
+    if (incoming.isEmpty()) {
+      throw new NostrException("No reputation badge definition matches vote " + OriginalVoteId.fromCurated(award));
+    }
+    // UniversalVoteEventKindPlugin holds the recipient lock across curation and commit.
+    return mergeAndCommit(new PubKeyTag(award.getAwardRecipientPublicKey()), incoming, fromRelay);
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingFollowSetsEvent, @NonNull Relay fromRelay) {
-    PubKeyTag recipientPubKeyTag = incomingFollowSetsEvent.requireFirstTag(PubKeyTag.class);
-    return recipientUpdateLock.withRecipient(recipientPubKeyTag.getPublicKey(),
-       () -> processFollowSetsLocked(incomingFollowSetsEvent, fromRelay, recipientPubKeyTag));
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingFollowSets, @NonNull Relay fromRelay) {
+    PubKeyTag recipient = incomingFollowSets.requireFirstTag(PubKeyTag.class);
+    return recipientUpdateLock.withRecipient(recipient.getPublicKey(),
+       () -> {
+         List<BadgeSetsEvent> incoming = incomingFollowSets.getTypeSpecificTags(AddressTag.class).stream()
+            .map((AddressTag address) -> cacheBadgeSetsEventServiceIF.getByExpanded(address)
+               .orElseThrow(() -> new NostrException("Could not resolve BadgeSets " + address)))
+            .toList();
+         if (incoming.isEmpty()) {
+           throw new NostrException("FollowSets " + incomingFollowSets.getId() + " has no badge sets");
+         }
+         return mergeAndCommit(recipient, incoming, fromRelay);
+       });
   }
 
-  private Optional<GenericEventRecord> processFollowSetsLocked(EventIF incomingFollowSetsEvent, Relay fromRelay, PubKeyTag recipientPubKeyTag) {
-    log.info("processing incoming FollowSetsEvent\n{}", incomingFollowSetsEvent.createPrettyPrintJson());
-    Optional<GenericEventRecord> existingEvent = cacheServiceIF.getEventByEventId(incomingFollowSetsEvent.getId());
-    if (existingEvent.isPresent()) {
-      log.info("FollowSetsEvent already exists, just return it");
-      return existingEvent;
-    }
-    log.debug("(1of9) getting incomingFollowSetsEvent's BadgeSetsEventList...");
-    Map<AddressTag, BadgeSetsEvent> reconstructedFollowSetsEventBadgeSetsEvents =
-       incomingFollowSetsEvent.getTypeSpecificTags(AddressTag.class).stream()
-          .collect(
-             Collectors.toMap(
-                Function.identity(),
-                addressTag -> cacheBadgeSetsEventServiceIF.getByExpanded(addressTag).orElseThrow()));
-    FollowSetsEvent reconstructedIncomingFollowSetsEvent = new FollowSetsEvent(
-       incomingFollowSetsEvent.asGenericEventRecord(),
-       reconstructedFollowSetsEventBadgeSetsEvents.values().stream().toList());
-    List<BadgeSetsEvent> incomingFollowSetBadgeSetsEvents = reconstructedIncomingFollowSetsEvent.getBadgeSetsEventList();
-    log.debug("(2of9) created reconstructedFollowSetsEventBadgeSetsEvents, curatedBadgeAwardCanonicalEventList size [{}] Map-AddressTag, BadgeSetsEvent-:\n{}",
-       incomingFollowSetBadgeSetsEvents.stream()
-          .map(BadgeSetsEvent::getCuratedBadgeAwardCanonicalEventList)
-          .map(List::size).collect(Collectors.toSet()),
-       incomingFollowSetBadgeSetsEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    List<FollowSetsEvent> existingFollowSetsEvents = cacheFollowSetsEventServiceIF.getBy(recipientPubKeyTag);
-    if (existingFollowSetsEvents.isEmpty()) {
-      log.debug("no existing FollowSetsEvent found- skip BadgeSetsEvent filtering and directly process incoming FollowSetsEvent:\n{}", reconstructedIncomingFollowSetsEvent.createPrettyPrintJson());
-      return processIncomingEventInternal(reconstructedIncomingFollowSetsEvent, fromRelay);
-    }
-    if (existingFollowSetsEvents.size() > 1) {
-      log.debug("***** WARNING: db contains more than one FollowSetsEvent:\n{}",
-         existingFollowSetsEvents.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    }
-    FollowSetsEvent existingFollowSetsEvent = existingFollowSetsEvents.stream().max(Comparator.comparing(BaseEvent::getCreatedAt)).stream().findFirst().orElseThrow();
-    log.debug("proceeding with most recent db FollowSetsEvent...:\n{}", existingFollowSetsEvent.createPrettyPrintJson());
+  private record FollowSetsMerge(
+     List<BadgeSetsEvent> allBadgeSets,
+     List<BadgeSetsEvent> changedBadgeSets,
+     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge) {}
 
-    List<BadgeSetsEvent> existingBadgeSetsEventList = existingFollowSetsEvent.getBadgeSetsEventList();
+  private Optional<GenericEventRecord> mergeAndCommit(PubKeyTag recipient, List<BadgeSetsEvent> incoming, Relay fromRelay) {
+    Optional<FollowSetsEvent> current = cacheFollowSetsEventServiceIF.getBy(recipient).stream()
+       .max(Comparator.comparing(BaseEvent::getCreatedAt));
+    FollowSetsMerge update = mergeByBadgeDefinition(current, incoming, recipient.getPublicKey());
+    if (update.addedVotesByBadge().isEmpty()) {
+      return current.map(FollowSetsEvent::asGenericEventRecord);
+    }
 
-    if (new HashSet<>(existingBadgeSetsEventList).equals(new HashSet<>(incomingFollowSetBadgeSetsEvents))) {
-      log.debug("existing db FollowSetsEvent badgeSetsEventList matches incoming FollowSetsEvent badgeSetsEventList.  using oldest of the two by getCreatedAt()...");
-      FollowSetsEvent oldestFollowSetsEvent = Stream.of(existingFollowSetsEvent, reconstructedIncomingFollowSetsEvent).min(Comparator.comparing(BaseEvent::getCreatedAt)).stream().findFirst().orElseThrow();
+    for (BadgeSetsEvent badgeSets : update.changedBadgeSets()) {
+      badgeSetsEventKindPlugin.persistMerged(badgeSets, fromRelay);
+    }
+    FollowSetsEvent next = new FollowSetsEvent(superconductorInstanceIdentity, update.allBadgeSets(), localRelay);
+    GenericEventRecord saved = super.processIncomingEvent(next, localRelay)
+       .orElseThrow(() -> new NostrException("Could not save merged FollowSets " + next.getId()));
+    badgeAwardReputationEventKindTypePlugin.scoreAddedVotes(next, update.addedVotesByBadge(), fromRelay);
+    current.filter((FollowSetsEvent previous) -> !previous.getId().equals(saved.getId())).ifPresent(this::deletePrevious);
+    return Optional.of(saved);
+  }
 
-      if (oldestFollowSetsEvent.equals(existingFollowSetsEvent)) {
-        log.debug("db FollowSetsEvent is older, just return it & do not process incomingFollowSetsEvent:\n{}", oldestFollowSetsEvent.createPrettyPrintJson());
-        return Optional.of(oldestFollowSetsEvent.asGenericEventRecord());
+  private FollowSetsMerge mergeByBadgeDefinition(
+     Optional<FollowSetsEvent> current, List<BadgeSetsEvent> incoming, PublicKey recipient) {
+    Map<AddressTag, BadgeSetsEvent> merged = new LinkedHashMap<>();
+    current.ifPresent((FollowSetsEvent followSets) -> {
+      for (BadgeSetsEvent badgeSets : followSets.getBadgeSetsEventList()) {
+        merged.put(definitionAddress(badgeSets), badgeSets);
       }
-
-      log.debug("incomingFollowSetsEvent is older than db FollowSetsEvent.  replacing db FollowSetsEvent with incomingFollowSetsEvent:\n{}", oldestFollowSetsEvent.createPrettyPrintJson());
-      return processIncomingEventInternal(reconstructedIncomingFollowSetsEvent, fromRelay);
-    }
-
-    if (containsAllAwards(existingBadgeSetsEventList, incomingFollowSetBadgeSetsEvents)) {
-      log.debug("Ignoring FollowSetsEvent [{}]: all its awards are already in [{}]",
-         incomingFollowSetsEvent.getId(), existingFollowSetsEvent.getId());
-      return Optional.of(existingFollowSetsEvent.asGenericEventRecord());
-    }
-
-    return processIncomingEventInternal(reconstructedIncomingFollowSetsEvent, fromRelay);
-  }
-
-  private boolean containsAllAwards(List<BadgeSetsEvent> existing, List<BadgeSetsEvent> incoming) {
-    Map<AddressTag, Set<String>> existingAwardIdsByBadge = existing.stream().collect(Collectors.groupingBy(
-       badgeSets -> badgeSets.getBadgeDefinitionReputationEvent().asAddressableEventAddressTag(),
-       Collectors.flatMapping(badgeSets -> badgeSets.getCuratedBadgeAwardCanonicalEventList().stream()
-          .map(EventIF::getId), Collectors.toSet())));
-    return incoming.stream().allMatch(badgeSets -> {
-      Set<String> existingAwardIds = existingAwardIdsByBadge.get(
-         badgeSets.getBadgeDefinitionReputationEvent().asAddressableEventAddressTag());
-      return existingAwardIds != null && badgeSets.getCuratedBadgeAwardCanonicalEventList().stream()
-         .map(EventIF::getId).allMatch(existingAwardIds::contains);
     });
-  }
-
-  private Optional<GenericEventRecord> processIncomingFollowSetsBadgeSetsEvents(List<BadgeSetsEvent> incomingFollowSetBadgeSetsEvents, Relay fromRelay) {
-    log.debug("... (3of9) filtering pre-existing matching BadgeSetsEvents ...");
-    List<BadgeSetsEvent> filteredBadgeSetsEventList = incomingFollowSetBadgeSetsEvents.stream()
-       .flatMap(badgeSetsEvent ->
-          badgeSetsEventKindPlugin.processIncomingEvent(badgeSetsEvent, fromRelay).stream())
-       .flatMap(genericEventRecord ->
-          cacheBadgeSetsEventServiceIF
-             .getEvent(genericEventRecord.getId(), genericEventRecord.getRelayTag().orElseThrow().getRelay())
-             .stream()).toList();
-    log.debug("... (4of9) filteredBadgeSetsEventList curedBadgeAwardEvent count [{}] contains:\n{}",
-       filteredBadgeSetsEventList.stream()
-          .map(BadgeSetsEvent::getCuratedBadgeAwardCanonicalEventList)
-          .map(List::size).collect(Collectors.toSet()),
-       filteredBadgeSetsEventList.stream().map(BadgeSetsEvent::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-    FollowSetsEvent newFollowSetsEvent = new FollowSetsEvent(
-       superconductorInstanceIdentity,
-       filteredBadgeSetsEventList,
-       new Relay(superconductorRelayUrl));
-    log.debug("(5of9) created newer FollowSetsEvent:\n{}", newFollowSetsEvent.createPrettyPrintJson());
-
-    return processIncomingEventInternal(newFollowSetsEvent, fromRelay);
-  }
-
-  private Optional<GenericEventRecord> processIncomingEventInternal(FollowSetsEvent followSetsEvent, Relay fromRelay) {
-    log.debug("(6of9) ... calling super.processIncomingEvent(followSetsEvent) ...");
-    super.processIncomingEvent(followSetsEvent, new Relay(superconductorRelayUrl));
-    log.debug("(8of9) ... calling badgeAwardReputationEventKindTypePlugin.processIncomingEvent(...) ...");
-    badgeAwardReputationEventKindTypePlugin.processIncomingEvent(followSetsEvent, fromRelay);
-
-    findAwardRecipientExistingFollowSets(followSetsEvent).ifPresent(presentFollowSetsEvent -> {
-      log.debug("(7.1of9) ... deleting previous existingDbFollowSets ...");
-      log.debug("(7.2of9) ... first, delete previous FollowSetsEvent's BadgeSetsEvents ...");
-//      followSetsEvent.getBadgeSetsEventList().forEach(this::deletePrevious);
-      log.debug("(7.3of9) ... finally, delete the previous existingDbFollowSetsEvent itself ...");
-      deletePrevious(presentFollowSetsEvent);
-      log.debug("(7.4of9) ... done");
-    });
-    log.debug("(9of9) ... done.  returning followSetsEvent.asGenericEventRecord():\n  {}",
-       followSetsEvent.createPrettyPrintJson());
-    return Optional.of(followSetsEvent.asGenericEventRecord());
-  }
-
-  private Optional<FollowSetsEvent> findAwardRecipientExistingFollowSets(FollowSetsEvent followSetsEvent) {
-    List<FollowSetsEvent> filteredOutNewIncomingFollowSet =
-       cacheFollowSetsEventServiceIF.getBy(
-             new PubKeyTag(followSetsEvent.getAwardRecipientPublicKey())).stream().filter(Predicate.not(followSetsEvent::equals))
-          .toList();
-    if (filteredOutNewIncomingFollowSet.size() > 1) {
-//      throw new NostrException("found more than one follow sets for a given recipient");
-      log.info("****** WARNING: found more than one follow sets for recipient [{}]", followSetsEvent.getAwardRecipientPublicKey());
-      log.info("****** WARNING: {}", filteredOutNewIncomingFollowSet.stream().map(
-         FollowSetsEvent::createPrettyPrintJson).collect(Collectors.joining(",\n")));
+    Map<AddressTag, List<BadgeSetsEvent>> incomingByBadge = incoming.stream().collect(
+       Collectors.groupingBy(this::definitionAddress, LinkedHashMap::new, Collectors.toList()));
+    List<BadgeSetsEvent> changed = new ArrayList<>();
+    Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> added = new LinkedHashMap<>();
+    for (Map.Entry<AddressTag, List<BadgeSetsEvent>> entry : incomingByBadge.entrySet()) {
+      AddressTag address = entry.getKey();
+      for (BadgeSetsEvent badgeSets : entry.getValue()) {
+        if (!recipient.equals(badgeSets.requireFirstTag(PubKeyTag.class).getPublicKey())) {
+          throw new NostrException("BadgeSets " + badgeSets.getId() + " does not match FollowSets recipient");
+        }
+      }
+      BadgeSetsEventKindPlugin.BadgeMerge result =
+         badgeSetsEventKindPlugin.merge(Optional.ofNullable(merged.get(address)), entry.getValue());
+      if (!result.addedVotes().isEmpty()) {
+        merged.put(address, result.badgeSets());
+        changed.add(result.badgeSets());
+        added.put(address, result.addedVotes());
+      }
     }
-    if (filteredOutNewIncomingFollowSet.isEmpty())
-      log.debug("no existing FollowSetsEvent found for recipient [{}], return Optional.empty()", followSetsEvent.getAwardRecipientPublicKey());
-    Optional<FollowSetsEvent> max = filteredOutNewIncomingFollowSet.stream().max(Comparator.comparing(FollowSetsEvent::getCreatedAt));
-    return max;
+    return new FollowSetsMerge(List.copyOf(merged.values()), List.copyOf(changed), added);
   }
 
-  private void deletePrevious(EventIF eventIF) {
-    log.debug("inside deletePrevious(EventIF), calling cacheServiceIF.deleteEvent(...) for event:\n {}", eventIF.createPrettyPrintJson());
-//    deleteEventServiceIF.processIncomingEvent(eventIF, new Relay(superconductorRelayUrl));
-    cacheServiceIF.deleteEvent(
-       new DeletionEvent(
-          superconductorInstanceIdentity,
-          new EventTag(eventIF.getId(), eventIF.getRelayTag().orElseThrow().getRelay().getUrl()),
-          "Delete from FollowSetsEventKindPlugin",
-          new Relay(superconductorRelayUrl)));
-    log.debug("done.");
+  private AddressTag definitionAddress(BadgeSetsEvent badgeSets) {
+    return badgeSets.getBadgeDefinitionReputationEvent().asAddressableEventAddressTag();
   }
 
-  private @NonNull BadgeSetsEvent constructFromIncoming(CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, BadgeDefinitionReputationEvent badgeDefinitionReputationEvent, PubKeyTag recipientPubKeyTag) {
-    log.debug("inside constructFromIncoming(CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, BadgeDefinitionReputationEvent badgeDefinitionReputationEvent, PubKeyTag");
-
-    BadgeSetsEvent badgeSetsEvent = new BadgeSetsEvent(
+  private void deletePrevious(FollowSetsEvent previous) {
+    cacheServiceIF.deleteEvent(new DeletionEvent(
        superconductorInstanceIdentity,
-       badgeDefinitionReputationEvent,
-       curatedBadgeAwardCanonicalEvent,
-       new Relay(superconductorRelayUrl));
-
-    log.debug("... constructFromIncoming(...) returned badgeSetsEvent:\n{}", badgeSetsEvent.createPrettyPrintJson());
-    return badgeSetsEvent;
+       new EventTag(previous.getId(), previous.getRelayTag().orElseThrow().getRelay().getUrl()),
+       "Delete from FollowSetsEventKindPlugin",
+       localRelay));
   }
 
   @Override
   public Kind getKind() {
-    log.debug("getKind Kind[{}]: {}",
-       Kind.FOLLOW_SETS.getValue(),
-       Kind.FOLLOW_SETS.getName().toUpperCase());
     return Kind.FOLLOW_SETS;
   }
 }

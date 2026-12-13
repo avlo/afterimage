@@ -28,6 +28,7 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })
+// 12 / 10
 public class RelaySetsTwoScThreeAImgRelaysIT extends AbstractDockerRelayIT {
   private final String afterimageRelayUrlThree;
   private final String afterimageRelayUrlLocal;

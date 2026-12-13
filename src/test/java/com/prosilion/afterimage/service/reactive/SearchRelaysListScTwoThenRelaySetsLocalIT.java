@@ -55,6 +55,7 @@ import java.util.stream.IntStream;
    "superconductor.event.curation.active=true"
 })
 @Slf4j
+// 12 / 13
 public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRelayIT {
   public static final Duration DURATION_SECONDS_EXTENDED = DURATION_SECONDS_5;
 
@@ -66,7 +67,7 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
 
   private static final int BASE_AIMG = 2;
   private static final int BASE_LOCAL = 1;
-  private static final int count_local = 4;
+  private static final int count_local = 10;
   private static final int count_aimg = count_local;// / 2;
   private static final int EXPECTED_SCORE_AIMG_LOCAL = BASE_AIMG + BASE_LOCAL + count_aimg;
   private static final int ERROR_MARGIN = 0;

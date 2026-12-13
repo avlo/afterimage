@@ -1,6 +1,7 @@
 package com.prosilion.afterimage.service.event.plugin.sc;
 
 import com.prosilion.afterimage.service.RecipientUpdateLock;
+import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.FollowSetsEvent;
@@ -10,137 +11,193 @@ import com.prosilion.nostr.event.curated.BadgeSetsEvent;
 import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
+import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeDefinitionReputationEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeSetsEventServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.event.award.CacheCuratedBadgeAwardCanonicalEventService;
+import com.prosilion.superconductor.autoconfigure.curation.service.CacheFollowSetsEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.definition.CacheCuratedBadgeDefinitionGenericEventService;
-import com.prosilion.superconductor.autoconfigure.curation.service.event.sets.CacheFollowSetsEventService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
+import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.request.subscriber.NotifierService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
 import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class RecipientIngestionTest {
   private final RecipientUpdateLock lock = new RecipientUpdateLock();
   private final Identity identity = Identity.generateRandomIdentity();
+  private final PubKeyTag recipient = new PubKeyTag(identity.getPublicKey());
   private final Relay relay = new Relay("ws://localhost:5556");
+  private final Relay remote = new Relay("ws://localhost:5557");
   private final CacheServiceIF cache = mock(CacheServiceIF.class);
-  private final CacheFollowSetsEventService followSetsCache = mock(CacheFollowSetsEventService.class);
+  private final CacheFollowSetsEventServiceIF followSetsCache = mock(CacheFollowSetsEventServiceIF.class);
   private final CacheBadgeSetsEventServiceIF badgeSetsCache = mock(CacheBadgeSetsEventServiceIF.class);
+  private final CacheBadgeDefinitionReputationEventServiceIF definitions = mock(CacheBadgeDefinitionReputationEventServiceIF.class);
   private final EventPlugin eventPlugin = mock(EventPlugin.class);
   private final BadgeAwardReputationEventKindTypePlugin reputation = mock(BadgeAwardReputationEventKindTypePlugin.class);
+  private final BadgeSetsEventKindPlugin badgeSets = new BadgeSetsEventKindPlugin(
+     identity, relay.getUrl(), badgeSetsCache, mock(DeleteEventServiceIF.class), eventPlugin);
   private final FollowSetsEventKindPlugin followSets = new FollowSetsEventKindPlugin(
      identity, relay.getUrl(), mock(NotifierService.class), eventPlugin, followSetsCache,
-     badgeSetsCache, mock(CacheBadgeDefinitionReputationEventServiceIF.class),
-     mock(BadgeSetsEventKindPlugin.class), reputation, cache, lock);
+     badgeSetsCache, definitions, badgeSets, reputation, cache, lock);
+  private final BadgeDefinitionReputationEvent definition = mock(BadgeDefinitionReputationEvent.class);
+  private final AddressTag definitionAddress = new AddressTag(Kind.BADGE_DEFINITION_EVENT,
+     identity.getPublicKey(), new IdentifierTag("definition"), relay);
+
+  @BeforeEach
+  void setUp() {
+    when(definition.asAddressableEventAddressTag()).thenReturn(definitionAddress);
+  }
 
   @Test
   void bothIngestionPathsSerializeReadsForTheSameRecipientOnly() throws Exception {
     UniversalVoteEventKindPlugin votes = new UniversalVoteEventKindPlugin(
        relay.getUrl(), mock(CacheCuratedBadgeDefinitionGenericEventService.class), followSets,
-       eventPlugin, identity, mock(CacheCuratedBadgeAwardCanonicalEventService.class), followSetsCache,
-       cache, lock);
-
-    EventIF vote = incomingEvent("vote", identity.getPublicKey());
-    EventIF sameRecipient = incomingEvent("same", new PublicKey(identity.getPublicKey().toHexString()));
-    EventIF otherRecipient = incomingEvent("other", Identity.generateRandomIdentity().getPublicKey());
-    Optional<GenericEventRecord> existing = Optional.of(mock(GenericEventRecord.class));
+       eventPlugin, identity, cache, lock);
+    String rawId = "1".repeat(64);
+    EventIF vote = mock(EventIF.class);
+    when(vote.getId()).thenReturn(rawId);
+    when(vote.requireFirstTag(PubKeyTag.class)).thenReturn(recipient);
+    AddressTag sameAddress = badgeSetAddress("same");
+    AddressTag otherAddress = badgeSetAddress("other");
+    EventIF sameRecipient = incomingEvent(new PublicKey(identity.getPublicKey().toHexString()), sameAddress);
+    EventIF otherRecipient = incomingEvent(Identity.generateRandomIdentity().getPublicKey(), otherAddress);
     CountDownLatch voteReading = new CountDownLatch(1);
     CountDownLatch finishVote = new CountDownLatch(1);
-    when(vote.asGenericEventRecord()).thenReturn(existing.orElseThrow());
-    when(cache.getEventByEventId("vote")).thenAnswer(invocation -> {
-      voteReading.countDown();
-      assertTrue(finishVote.await(5, TimeUnit.SECONDS));
-      return existing;
-    });
-    when(cache.getEventByEventId("same")).thenReturn(existing);
-    when(cache.getEventByEventId("other")).thenReturn(existing);
+    when(cache.getEventsByKindAndPubKeyTagAndEventTag(
+       Kind.CURATION_SETS_BADGE_AWARD_EVENT, recipient, new EventTag(rawId, relay.getUrl())))
+       .thenAnswer(invocation -> {
+         voteReading.countDown();
+         assertTrue(finishVote.await(5, TimeUnit.SECONDS));
+         throw new NostrException("stop after lookup");
+       });
 
-    var sameUpdate = new FutureTask<>(() -> followSets.processIncomingEvent(sameRecipient, relay));
+    FutureTask<NostrException> sameUpdate = new FutureTask<>(
+       () -> assertThrows(NostrException.class, () -> followSets.processIncomingEvent(sameRecipient, remote)));
     Thread sameThread = Thread.ofVirtual().unstarted(sameUpdate);
-    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-      var firstUpdate = executor.submit(() -> votes.processIncomingEvent(vote, relay));
+    try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+      Future<NostrException> firstUpdate = executor.submit(
+         () -> assertThrows(NostrException.class, () -> votes.processIncomingEvent(vote, relay)));
       try {
         assertTrue(voteReading.await(5, TimeUnit.SECONDS));
         sameThread.start();
         await().atMost(Duration.ofSeconds(2)).until(
            () -> sameThread.getState() == Thread.State.WAITING || sameUpdate.isDone());
-        assertEquals(existing, executor.submit(() -> followSets.processIncomingEvent(otherRecipient, relay))
-           .get(2, TimeUnit.SECONDS));
-        verify(cache, never()).getEventByEventId("same");
+        executor.submit(() -> assertThrows(NostrException.class, () -> followSets.processIncomingEvent(otherRecipient, remote)))
+           .get(2, TimeUnit.SECONDS);
+        verify(badgeSetsCache).getByExpanded(otherAddress);
+        verify(badgeSetsCache, never()).getByExpanded(sameAddress);
       } finally {
         finishVote.countDown();
       }
-      assertEquals(existing, firstUpdate.get(2, TimeUnit.SECONDS));
-      assertEquals(existing, sameUpdate.get(2, TimeUnit.SECONDS));
-      verify(cache).getEventByEventId("same");
+      firstUpdate.get(2, TimeUnit.SECONDS);
+      sameUpdate.get(2, TimeUnit.SECONDS);
+      verify(badgeSetsCache).getByExpanded(sameAddress);
     }
   }
 
   @Test
-  void delayedFollowSetsWithAnEarlierSubsetOfAwardsDoesNotReplaceCurrentState() {
-    BadgeDefinitionReputationEvent definition = mock(BadgeDefinitionReputationEvent.class);
-    AddressTag definitionAddress = new AddressTag(Kind.BADGE_DEFINITION_EVENT,
-       identity.getPublicKey(), new IdentifierTag("definition"), relay);
-    when(definition.asAddressableEventAddressTag()).thenReturn(definitionAddress);
+  void overlappingRemoteSnapshotPreservesOmittedVotesAndScoresOnlyNewVotes() {
+    CuratedBadgeAwardCanonicalEvent localA = award("1", "a", relay);
+    CuratedBadgeAwardCanonicalEvent localB = award("2", "b", relay);
+    CuratedBadgeAwardCanonicalEvent remoteA = award("3", "a", remote);
+    CuratedBadgeAwardCanonicalEvent remoteC = award("4", "c", remote);
+    CuratedBadgeAwardCanonicalEvent remoteDuplicateC = award("5", "c", remote);
+    BadgeSetsEvent stored = new BadgeSetsEvent(identity, definition, List.of(localA, localB), relay);
+    FollowSetsEvent current = new FollowSetsEvent(identity, stored, relay);
+    FollowSetsEvent incoming = remoteFollowSets(List.of(remoteA, remoteC, remoteDuplicateC));
+    when(followSetsCache.getBy(recipient)).thenReturn(List.of(current));
+    when(eventPlugin.processIncomingEvent(any(EventIF.class), any(Relay.class)))
+       .thenAnswer(invocation -> Optional.of(invocation.getArgument(0, EventIF.class).asGenericEventRecord()));
 
-    CuratedBadgeAwardCanonicalEvent first = award("first");
-    CuratedBadgeAwardCanonicalEvent second = award("second");
-    BadgeSetsEvent earlierBadges = badgeSets("earlier", definition, List.of(first));
-    BadgeSetsEvent currentBadges = badgeSets("current", definition, List.of(first, second));
-    FollowSetsEvent earlier = new FollowSetsEvent(identity, earlierBadges, relay);
-    FollowSetsEvent current = new FollowSetsEvent(identity, currentBadges, relay);
+    Optional<GenericEventRecord> saved = followSets.processIncomingEvent(incoming, remote);
 
-    when(badgeSetsCache.getByExpanded(earlierBadges.asAddressableEventAddressTag()))
-       .thenReturn(Optional.of(earlierBadges));
-    when(followSetsCache.getBy(new PubKeyTag(identity.getPublicKey()))).thenReturn(List.of(current));
+    ArgumentCaptor<BadgeSetsEvent> merged = ArgumentCaptor.forClass(BadgeSetsEvent.class);
+    ArgumentCaptor<FollowSetsEvent> next = ArgumentCaptor.forClass(FollowSetsEvent.class);
+    verify(eventPlugin).processIncomingEvent(merged.capture(), eq(remote));
+    verify(eventPlugin).processIncomingEvent(next.capture(), eq(relay));
+    assertEquals(List.of(localA, localB, remoteC), merged.getValue().getCuratedBadgeAwardCanonicalEventList());
+    assertEquals(List.of(merged.getValue()), next.getValue().getBadgeSetsEventList());
+    verify(reputation).scoreAddedVotes(next.getValue(), Map.of(definitionAddress, List.of(remoteC)), remote);
 
-    assertEquals(Optional.of(current.asGenericEventRecord()), followSets.processIncomingEvent(earlier, relay));
-    verifyNoInteractions(eventPlugin, reputation);
+    when(followSetsCache.getBy(recipient)).thenReturn(List.of(next.getValue()));
+    assertEquals(saved, followSets.processIncomingEvent(incoming, remote));
+    verifyNoMoreInteractions(eventPlugin, reputation);
   }
 
-  private CuratedBadgeAwardCanonicalEvent award(String id) {
+  @Test
+  void directVoteIsNotScoredAgainAfterItsRemoteWrapperWasCommitted() {
+    CuratedBadgeAwardCanonicalEvent remoteA = award("1", "a", remote);
+    CuratedBadgeAwardCanonicalEvent localA = award("2", "a", relay);
+    FollowSetsEvent incoming = remoteFollowSets(List.of(remoteA));
+    when(eventPlugin.processIncomingEvent(any(EventIF.class), any(Relay.class)))
+       .thenAnswer(invocation -> Optional.of(invocation.getArgument(0, EventIF.class).asGenericEventRecord()));
+
+    Optional<GenericEventRecord> saved = followSets.processIncomingEvent(incoming, remote);
+    ArgumentCaptor<FollowSetsEvent> next = ArgumentCaptor.forClass(FollowSetsEvent.class);
+    verify(eventPlugin).processIncomingEvent(next.capture(), eq(relay));
+    when(followSetsCache.getBy(recipient)).thenReturn(List.of(next.getValue()));
+    when(definitions.findByMatching(localA)).thenReturn(List.of(definition));
+
+    assertEquals(saved, followSets.processIncomingCuratedBadgeAwardCanonicalEvent(localA, relay));
+    verify(eventPlugin, times(1)).processIncomingEvent(any(BadgeSetsEvent.class), eq(remote));
+    verify(reputation).scoreAddedVotes(next.getValue(), Map.of(definitionAddress, List.of(remoteA)), remote);
+    verifyNoMoreInteractions(eventPlugin, reputation);
+  }
+
+  private FollowSetsEvent remoteFollowSets(List<CuratedBadgeAwardCanonicalEvent> awards) {
+    Identity upstream = Identity.generateRandomIdentity();
+    BadgeSetsEvent published = new BadgeSetsEvent(upstream, definition, awards, remote);
+    when(badgeSetsCache.getByExpanded(published.asAddressableEventAddressTag())).thenReturn(Optional.of(published));
+    return new FollowSetsEvent(upstream, published, remote);
+  }
+
+  private CuratedBadgeAwardCanonicalEvent award(String wrapper, String original, Relay source) {
     CuratedBadgeAwardCanonicalEvent award = mock(CuratedBadgeAwardCanonicalEvent.class);
-    when(award.getId()).thenReturn(id);
+    when(award.getId()).thenReturn(wrapper.repeat(64));
+    when(award.getEventTag()).thenReturn(new EventTag(original.repeat(64), source.getUrl()));
+    when(award.getRelay()).thenReturn(Optional.of(source));
     when(award.getAwardRecipientPublicKey()).thenReturn(identity.getPublicKey());
     return award;
   }
 
-  private BadgeSetsEvent badgeSets(String name, BadgeDefinitionReputationEvent definition,
-                                  List<CuratedBadgeAwardCanonicalEvent> awards) {
-    BadgeSetsEvent badgeSets = mock(BadgeSetsEvent.class);
-    when(badgeSets.asAddressableEventAddressTag()).thenReturn(new AddressTag(Kind.BADGE_SETS_EVENT,
-       identity.getPublicKey(), new IdentifierTag(name), relay));
-    when(badgeSets.getBadgeDefinitionReputationEvent()).thenReturn(definition);
-    when(badgeSets.getCuratedBadgeAwardCanonicalEventList()).thenReturn(awards);
-    return badgeSets;
+  private AddressTag badgeSetAddress(String name) {
+    return new AddressTag(Kind.BADGE_SETS_EVENT, identity.getPublicKey(), new IdentifierTag(name), remote);
   }
 
-  private EventIF incomingEvent(String id, PublicKey recipient) {
+  private EventIF incomingEvent(PublicKey recipientKey, AddressTag address) {
     EventIF event = mock(EventIF.class);
-    when(event.getId()).thenReturn(id);
-    when(event.requireFirstTag(PubKeyTag.class)).thenReturn(new PubKeyTag(recipient));
+    when(event.requireFirstTag(PubKeyTag.class)).thenReturn(new PubKeyTag(recipientKey));
+    when(event.getTypeSpecificTags(AddressTag.class)).thenReturn(List.of(address));
     return event;
   }
 }
