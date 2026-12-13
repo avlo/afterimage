@@ -6,6 +6,7 @@ import com.prosilion.afterimage.config.web.ReqApiAuthUi;
 import com.prosilion.afterimage.config.web.ReqApiNoAuthUi;
 import com.prosilion.afterimage.enums.AfterimageKindType;
 import com.prosilion.afterimage.service.MutedRelaysService;
+import com.prosilion.afterimage.service.RecipientUpdateLock;
 import com.prosilion.afterimage.service.event.plugin.AfterimageRelaySetsEventKindPlugin;
 import com.prosilion.afterimage.service.event.plugin.SuperconductorSearchRelaysListEventKindPlugin;
 import com.prosilion.afterimage.service.event.plugin.sc.BadgeAwardReputationEventKindTypePlugin;
@@ -117,6 +118,11 @@ public abstract class AfterimageBaseConfig {
        cacheServiceIF);
   }
 
+  @Bean
+  RecipientUpdateLock recipientUpdateLock() {
+    return new RecipientUpdateLock();
+  }
+
   @Bean("followSetsEventKindPlugin")
   FollowSetsEventKindPlugin followSetsEventKindPlugin(
      @NonNull Identity superconductorInstanceIdentity,
@@ -128,7 +134,8 @@ public abstract class AfterimageBaseConfig {
      @NonNull CacheBadgeDefinitionReputationEventServiceIF cacheBadgeDefinitionReputationEventServiceIF,
      @NonNull BadgeSetsEventKindPlugin badgeSetsEventKindPlugin,
      @NonNull BadgeAwardReputationEventKindTypePlugin badgeAwardReputationEventKindTypePlugin,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull CacheServiceIF cacheServiceIF,
+     @NonNull RecipientUpdateLock recipientUpdateLock) {
     return new FollowSetsEventKindPlugin(
        superconductorInstanceIdentity,
        superconductorRelayUrl,
@@ -139,7 +146,8 @@ public abstract class AfterimageBaseConfig {
        cacheBadgeDefinitionReputationEventServiceIF,
        badgeSetsEventKindPlugin,
        badgeAwardReputationEventKindTypePlugin,
-       cacheServiceIF);
+       cacheServiceIF,
+       recipientUpdateLock);
   }
 
   @Bean("badgeAwardCanonicalEventKindPlugin")
@@ -151,7 +159,8 @@ public abstract class AfterimageBaseConfig {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull CacheCuratedBadgeAwardCanonicalEventService cacheCuratedBadgeAwardCanonicalEventService,
      @NonNull CacheFollowSetsEventService cacheFollowSetsEventService,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull CacheServiceIF cacheServiceIF,
+     @NonNull RecipientUpdateLock recipientUpdateLock) {
     return new UniversalVoteEventKindPlugin(
        superconductorRelayUrl,
        cacheCuratedBadgeDefinitionGenericEventService,
@@ -160,7 +169,8 @@ public abstract class AfterimageBaseConfig {
        afterimageInstanceIdentity,
        cacheCuratedBadgeAwardCanonicalEventService,
        cacheFollowSetsEventService,
-       cacheServiceIF);
+       cacheServiceIF,
+       recipientUpdateLock);
   }
 
   @Bean

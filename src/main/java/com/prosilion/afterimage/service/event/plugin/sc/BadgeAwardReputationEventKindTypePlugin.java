@@ -1,5 +1,6 @@
 package com.prosilion.afterimage.service.event.plugin.sc;
 
+import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.FollowSetsEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
@@ -98,13 +99,18 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
        updateReputationEvents(
           materializedIncomingFollowSetsEvent,
           previousReputationEventsMappedByAddressTag);
-    log.debug("(6ofY) ... newReputationEvent:\n  {}", newReputationEvents.stream().map(BadgeAwardReputationEvent::createPrettyPrintJson));
-//    TODO: possibly reverse order below
-    existingBadgeAwardReputationEvents.forEach(this::deletePreviousBadgeAwardReputationEvent); // delete old
-    List<GenericEventRecord> genericEventRecords = newReputationEvents.stream()
-       .map(newReputationEvent ->
-          super.processIncomingEvent(newReputationEvent, relay)).flatMap(Optional::stream).toList();
-    return genericEventRecords.stream().findFirst();
+    List<GenericEventRecord> saved = new ArrayList<>();
+    for (BadgeAwardReputationEvent replacement : newReputationEvents) {
+      GenericEventRecord persisted = super.processIncomingEvent(replacement, relay)
+         .orElseThrow(() -> new NostrException("Could not save reputation replacement " + replacement.getId()));
+
+      existingBadgeAwardReputationEvents.stream().distinct()
+         .filter(old -> old.getAddressTag().equals(replacement.getAddressTag()))
+         .filter(old -> !old.getId().equals(persisted.getId()))
+         .forEach(this::deletePreviousBadgeAwardReputationEvent);
+      saved.add(persisted);
+    }
+    return saved.stream().findFirst();
   }
 
   private @NonNull List<BadgeAwardReputationEvent> updateReputationEvents(

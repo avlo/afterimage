@@ -1,5 +1,6 @@
 package com.prosilion.afterimage.service.event.plugin.sc;
 
+import com.prosilion.afterimage.service.RecipientUpdateLock;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
@@ -36,6 +37,7 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
   private final Relay superconductorRelay;
   private final CacheCuratedBadgeAwardCanonicalEventService cacheCuratedBadgeAwardCanonicalEventService;
   private final CacheFollowSetsEventService cacheFollowSetsEventService;
+  private final RecipientUpdateLock recipientUpdateLock;
   CacheServiceIF cacheServiceIF;
 
   public UniversalVoteEventKindPlugin(
@@ -46,7 +48,8 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
      @NonNull Identity superconductorInstanceIdentity,
      @NonNull CacheCuratedBadgeAwardCanonicalEventService cacheCuratedBadgeAwardCanonicalEventService,
      @NonNull CacheFollowSetsEventService cacheFollowSetsEventService,
-     CacheServiceIF cacheServiceIF) {
+     CacheServiceIF cacheServiceIF,
+     @NonNull RecipientUpdateLock recipientUpdateLock) {
     super(eventPluginIF);
     this.superconductorInstanceIdentity = superconductorInstanceIdentity;
     this.cacheCuratedBadgeDefinitionGenericEventServiceIF = cacheCuratedBadgeDefinitionGenericEventServiceIF;
@@ -55,17 +58,23 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
     this.cacheCuratedBadgeAwardCanonicalEventService = cacheCuratedBadgeAwardCanonicalEventService;
     this.cacheFollowSetsEventService = cacheFollowSetsEventService;
     this.cacheServiceIF = cacheServiceIF;
+    this.recipientUpdateLock = recipientUpdateLock;
     log.debug("using superconductorRelayUrl: [{}]", superconductorRelayUrl);
   }
 
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingVoteEvent, @NonNull Relay fromRelay) {
+    PubKeyTag recipientPubKeyTag = incomingVoteEvent.requireFirstTag(PubKeyTag.class);
+    return recipientUpdateLock.withRecipient(recipientPubKeyTag.getPublicKey(),
+       () -> processVoteLocked(incomingVoteEvent, fromRelay, recipientPubKeyTag));
+  }
+
+  private Optional<GenericEventRecord> processVoteLocked(EventIF incomingVoteEvent, Relay fromRelay, PubKeyTag recipientPubKeyTag) {
     log.info("processIncomingEvent(incomingVoteEvent)\n{}", incomingVoteEvent.createPrettyPrintJson());
     if (cacheServiceIF.getEventByEventId(incomingVoteEvent.getId()).isPresent()) {
       log.info("return already existing identical incomingVoteEvent");
       return Optional.of(incomingVoteEvent.asGenericEventRecord());
     }
-    PubKeyTag recipientPubKeyTag = incomingVoteEvent.requireFirstTag(PubKeyTag.class);
     Optional<GenericEventRecord> existingCuratedVoteEvent = cacheServiceIF.getEventsByKindAndPubKeyTagAndEventTag(
        Kind.CURATION_SETS_BADGE_AWARD_EVENT,
        recipientPubKeyTag,
