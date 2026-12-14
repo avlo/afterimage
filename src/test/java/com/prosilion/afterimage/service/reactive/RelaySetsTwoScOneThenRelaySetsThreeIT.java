@@ -66,7 +66,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String afterimageRelayUrlLocal;
   private final String superconductorRelayUrlTwo;
 
-  private static final int BASE_AIMG = 2;
+  private static final int BASE_AIMG = 3;
   private static final int BASE_LOCAL = 1;
   private static final int count_local = 20;
   private static final int count_aimg = count_local;// / 2;
@@ -117,9 +117,10 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
   @Test
   void testFollowSetsEvent() throws InterruptedException {
     waitPause();
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
-       superconductorRelayUrl);
+    IntStream.range(0, BASE_AIMG - 1).forEach(i ->
+       submitSCEvent(
+          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
+          superconductorRelayUrl));
     waitPause();
 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
@@ -127,7 +128,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, 2);
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, BASE_AIMG);
 
     submitRelayEvent(
        createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
@@ -139,14 +140,14 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, BASE_AIMG + BASE_LOCAL);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
        aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, BASE_AIMG + BASE_LOCAL);
 
 //  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
@@ -218,12 +219,12 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
     log.debug("checking subscriberName [{}] actual scores [{}] vs expected score [{}]", subscriberName, scores, expectedScore);
 
     if (scores.contains(expectedScore)) {
-      String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++++++++++++++++ %s - SCORE +++++++++++++++++++++++++++++++++++++++++++++ EXACT MATCH ", subscriberName);
+      String startExactMatch = String.format("EXACT MATCH +++++++++++++++++++++++++++++++ %s - SCORE ++++++++++++++++++++++++++++++ EXACT MATCH", subscriberName);
       log.debug(startExactMatch);
       log.debug(startExactMatch);
       log.debug(startExactMatch);
-      log.debug("{} expected score [{}] matches actual", subscriberName, expectedScore);
-      String endExactMatch = "EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH ";
+      log.info("{} expected score                 [ {} ]", subscriberName, expectedScore);
+      String endExactMatch = "EXACT MATCH +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ SCORE +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+ EXACT MATCH";
       log.debug(endExactMatch);
       log.debug(endExactMatch);
       log.debug(endExactMatch);
@@ -290,7 +291,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
           superconductorRelayUrl,
           DURATION_MINUTES_DEBUG));
-    int scRelayExpectedCount = (count / 2) + 2;
+    int scRelayExpectedCount = (count / 2) + BASE_AIMG;
     if (sanityCheckSuperconductorRelayUrlEvents.size() != scRelayExpectedCount) {
       System.out.printf("sanityCheckSuperconductorRelayUrlEvents expected count [%s] but was [%s]\n", scRelayExpectedCount, sanityCheckSuperconductorRelayUrlEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlEvents shat the bed");
@@ -305,7 +306,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
              new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT))),
           superconductorRelayUrlTwo,
           DURATION_MINUTES_DEBUG));
-    int scRelayTwoExpectedCount = (count / 2) + 1;
+    int scRelayTwoExpectedCount = (count / 2) + BASE_LOCAL;
     if (sanityCheckSuperconductorRelayUrlTwoEvents.size() != scRelayTwoExpectedCount) {
       System.out.printf("sanityCheckSuperconductorRelayUrlTwoEvents expected count [%s] but was [%s]\n", scRelayTwoExpectedCount, sanityCheckSuperconductorRelayUrlTwoEvents.size());
       throw new RuntimeException("sanityCheckSuperconductorRelayUrlTwoEvents shat the bed");
