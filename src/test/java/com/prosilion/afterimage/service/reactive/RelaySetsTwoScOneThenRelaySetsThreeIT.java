@@ -66,9 +66,9 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private final String afterimageRelayUrlLocal;
   private final String superconductorRelayUrlTwo;
 
-  private static final int BASE_AIMG = 3;
-  private static final int BASE_LOCAL = 1;
-  private static final int count_local = 20;
+  private static final int BASE_AIMG = 5;
+  private static final int BASE_LOCAL = 4;
+  private static final int count_local = 14;
   private static final int count_aimg = count_local;// / 2;
   private static final int EXPECTED_SCORE_AIMG_1_2 = BASE_AIMG + BASE_LOCAL + count_aimg;
   private static final int EXPECTED_SCORE_AIMG_LOCAL = EXPECTED_SCORE_AIMG_1_2;// BASE_AIMG + BASE_LOCAL + count_local;
@@ -104,9 +104,10 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlThree), afterimageRelayUrlThree);
     waitPause();
 
-    submitSCEvent(
-       createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-       superconductorRelayUrlTwo);
+    IntStream.range(0, BASE_LOCAL).forEach(i ->
+       submitSCEvent(
+          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+          superconductorRelayUrlTwo));
     waitPause();
 
     submitRelayEvent_WithDuration(
