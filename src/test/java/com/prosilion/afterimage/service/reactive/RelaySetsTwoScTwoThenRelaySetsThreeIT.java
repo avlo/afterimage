@@ -69,7 +69,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private static final int BASE = 3;
   private static final int countUpVote = 4;
   private static final int countDownVote = 4;
-  private static final int EXPECTED_SCORE = BASE + countUpVote;// - countDownVote;
+  private static final int EXPECTED_SCORE = BASE + countUpVote - countDownVote;
 
   private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -274,14 +274,22 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     List<BadgeAwardCanonicalEvent> badgeAwardUpvoteEvents = IntStream.range(0, count).mapToObj(index ->
           createUpvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
        .toList();
-    createEvent(count, badgeAwardUpvoteEvents, count, (count/2) + 1);
+    int scRelayExpectedCount = count;
+    int scRelayTwoExpectedCount = (count / 2) + 1;
+    log.debug("inside createEventUpvote using scRelayExpectedCount [ {} ], scRelayTwoExpectedCount: [ {} ]",
+       scRelayExpectedCount, scRelayTwoExpectedCount);
+    createEvent(count, badgeAwardUpvoteEvents, scRelayExpectedCount, scRelayTwoExpectedCount);
   }
 
   private synchronized void createEventDownvote(int count) throws InterruptedException {
-//    List<BadgeAwardCanonicalEvent> badgeAwardDownvoteEvents = IntStream.range(0, count).mapToObj(index ->
-//          createDownvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
-//       .toList();
-//    createEvent(count, badgeAwardDownvoteEvents, (count*2), (count*2 + 1));
+    List<BadgeAwardCanonicalEvent> badgeAwardDownvoteEvents = IntStream.range(0, count).mapToObj(index ->
+          createDownvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
+       .toList();
+    int scRelayExpectedCount = countUpVote + (count / 2);
+    int scRelayTwoExpectedCount = count + 1;
+    log.debug("inside createEventDownvote using scRelayExpectedCount [ {} ], scRelayTwoExpectedCount: [ {} ]",
+       scRelayExpectedCount, scRelayTwoExpectedCount);
+    createEvent(count, badgeAwardDownvoteEvents, scRelayExpectedCount, scRelayTwoExpectedCount);
   }
   
   private synchronized void createEvent(
