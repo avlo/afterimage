@@ -62,7 +62,7 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
   private Optional<GenericEventRecord> processVoteLocked(EventIF incomingVoteEvent, Relay fromRelay, PubKeyTag recipientPubKeyTag) {
     log.info("processIncomingEvent(incomingVoteEvent)\n{}", incomingVoteEvent.createPrettyPrintJson());
     EventTag originalVote = new EventTag(
-       OriginalVoteId.fromRaw(incomingVoteEvent),
+       incomingVoteEvent.getId(),
        incomingVoteEvent.findFirstTag(RelayTag.class).map(RelayTag::getRelay).map(Relay::getUrl).orElse(fromRelay.getUrl()));
     CuratedBadgeAwardCanonicalEvent award = cacheServiceIF.getEventsByKindAndPubKeyTagAndEventTag(
        Kind.CURATION_SETS_BADGE_AWARD_EVENT,

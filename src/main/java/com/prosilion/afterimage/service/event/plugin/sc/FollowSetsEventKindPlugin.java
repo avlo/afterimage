@@ -76,7 +76,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
           new BadgeSetsEvent(superconductorInstanceIdentity, definition, award, localRelay))
        .toList();
     if (incoming.isEmpty()) {
-      throw new NostrException("No reputation badge definition matches vote " + OriginalVoteId.fromCurated(award));
+      throw new NostrException("No reputation badge definition matches vote " + award.getEventTag().eventId());
     }
     // UniversalVoteEventKindPlugin holds the recipient lock across curation and commit.
     return mergeAndCommit(new PubKeyTag(award.getAwardRecipientPublicKey()), incoming, fromRelay);

@@ -76,13 +76,12 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
     current.ifPresent((BadgeSetsEvent stored) -> {
       for (CuratedBadgeAwardCanonicalEvent award : resolvedAwards(stored)) {
         wrapperIds.add(award.getId());
-        byVoteId.putIfAbsent(OriginalVoteId.fromCurated(award), award);
+        byVoteId.putIfAbsent(award.getEventTag().eventId(), award);
       }
     });
     for (BadgeSetsEvent badgeSets : incoming) {
       for (CuratedBadgeAwardCanonicalEvent award : resolvedAwards(badgeSets)) {
-        if (wrapperIds.add(award.getId())
-            && byVoteId.putIfAbsent(OriginalVoteId.fromCurated(award), award) == null) {
+        if (wrapperIds.add(award.getId()) && byVoteId.putIfAbsent(award.getEventTag().eventId(), award) == null) {
           added.add(award);
         }
       }
