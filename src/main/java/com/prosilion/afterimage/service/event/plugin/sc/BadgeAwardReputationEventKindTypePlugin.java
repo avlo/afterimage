@@ -48,8 +48,11 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
     this.deleteEventServiceIF = deleteEventServiceIF;
   }
 
-  void scoreAddedVotes(FollowSetsEvent followSets,
-                       Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge, Relay fromRelay) {
+  void scoreAddedVotes(
+     FollowSetsEvent followSets,
+     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge, 
+     Relay fromRelay) {
+    
     List<BadgeAwardReputationEvent> existing = cacheFollowSetsEventServiceIF.getBadgeAwardReputationEvents(followSets);
     for (BadgeSetsEvent badgeSets : followSets.getBadgeSetsEventList()) {
       BadgeDefinitionReputationEvent definition = badgeSets.getBadgeDefinitionReputationEvent();

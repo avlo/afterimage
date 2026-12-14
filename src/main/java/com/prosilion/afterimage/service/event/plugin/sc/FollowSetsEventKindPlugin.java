@@ -70,38 +70,47 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   }
 
   Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(
-     @NonNull CuratedBadgeAwardCanonicalEvent award, @NonNull Relay fromRelay) {
-    List<BadgeSetsEvent> incoming = cacheBadgeDefinitionReputationEventServiceIF.findByMatching(award).stream()
-       .map((BadgeDefinitionReputationEvent definition) ->
-          new BadgeSetsEvent(superconductorInstanceIdentity, definition, award, localRelay))
-       .toList();
-    if (incoming.isEmpty()) {
-      throw new NostrException("No reputation badge definition matches vote " + award.getEventTag().eventId());
+     @NonNull CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, @NonNull Relay fromRelay) {
+    
+    List<BadgeSetsEvent> badgeSetsEventListByMatchingCuratedBadgeAwardCanonicalEvent =
+       cacheBadgeDefinitionReputationEventServiceIF.findByMatching(curatedBadgeAwardCanonicalEvent).stream()
+          .map((BadgeDefinitionReputationEvent definition) ->
+             new BadgeSetsEvent(superconductorInstanceIdentity, definition, curatedBadgeAwardCanonicalEvent, localRelay)).toList();
+    
+    if (badgeSetsEventListByMatchingCuratedBadgeAwardCanonicalEvent.isEmpty()) {
+      throw new NostrException("No reputation badge definition matches vote " + curatedBadgeAwardCanonicalEvent.getEventTag().eventId());
     }
     // UniversalVoteEventKindPlugin holds the recipient lock across curation and commit.
-    return mergeAndCommit(new PubKeyTag(award.getAwardRecipientPublicKey()), incoming, fromRelay);
+    return mergeAndCommit(
+       new PubKeyTag(curatedBadgeAwardCanonicalEvent.getAwardRecipientPublicKey()),
+       badgeSetsEventListByMatchingCuratedBadgeAwardCanonicalEvent,
+       fromRelay);
   }
 
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingFollowSets, @NonNull Relay fromRelay) {
     PubKeyTag recipient = incomingFollowSets.requireFirstTag(PubKeyTag.class);
-    return recipientUpdateLock.withRecipient(recipient.getPublicKey(),
+    return recipientUpdateLock.withRecipient(
+       recipient.getPublicKey(),
        () -> {
-         List<BadgeSetsEvent> incoming = incomingFollowSets.getTypeSpecificTags(AddressTag.class).stream()
+         List<BadgeSetsEvent> matchedBadgeSetsEventList = incomingFollowSets.getTypeSpecificTags(AddressTag.class).stream()
             .map((AddressTag address) -> cacheBadgeSetsEventServiceIF.getByExpanded(address)
                .orElseThrow(() -> new NostrException("Could not resolve BadgeSets " + address)))
             .toList();
-         if (incoming.isEmpty()) {
+         if (matchedBadgeSetsEventList.isEmpty()) {
            throw new NostrException("FollowSets " + incomingFollowSets.getId() + " has no badge sets");
          }
-         return mergeAndCommit(recipient, incoming, fromRelay);
+         return mergeAndCommit(recipient, matchedBadgeSetsEventList, fromRelay);
        });
   }
 
-  private Optional<GenericEventRecord> mergeAndCommit(PubKeyTag recipient, List<BadgeSetsEvent> incoming, Relay fromRelay) {
+  private Optional<GenericEventRecord> mergeAndCommit(
+     PubKeyTag recipient,
+     List<BadgeSetsEvent> matchedBadgeSetsEventList,
+     Relay fromRelay) {
     Optional<FollowSetsEvent> current = cacheFollowSetsEventServiceIF.getBy(recipient).stream()
        .max(Comparator.comparing(BaseEvent::getCreatedAt));
-    FollowSetsMerge update = mergeByBadgeDefinition(current, incoming, recipient.getPublicKey());
+    FollowSetsMerge update = mergeByBadgeDefinition(current, matchedBadgeSetsEventList, recipient.getPublicKey());
     if (update.addedVotesByBadge().isEmpty()) {
       return current.map(FollowSetsEvent::asGenericEventRecord);
     }
@@ -118,17 +127,22 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   }
 
   private FollowSetsMerge mergeByBadgeDefinition(
-     Optional<FollowSetsEvent> current, List<BadgeSetsEvent> incoming, PublicKey recipient) {
+     Optional<FollowSetsEvent> followSetsEventOpt,
+     List<BadgeSetsEvent> matchedBadgeSetsEventList,
+     PublicKey recipient) {
+    
     Map<AddressTag, BadgeSetsEvent> merged = new LinkedHashMap<>();
-    current.ifPresent((FollowSetsEvent followSets) -> {
+    followSetsEventOpt.ifPresent((FollowSetsEvent followSets) -> {
       for (BadgeSetsEvent badgeSets : followSets.getBadgeSetsEventList()) {
         merged.put(definitionAddress(badgeSets), badgeSets);
       }
     });
-    Map<AddressTag, List<BadgeSetsEvent>> incomingByBadge = incoming.stream().collect(
+    
+    Map<AddressTag, List<BadgeSetsEvent>> incomingByBadge = matchedBadgeSetsEventList.stream().collect(
        Collectors.groupingBy(this::definitionAddress, LinkedHashMap::new, Collectors.toList()));
     List<BadgeSetsEvent> changed = new ArrayList<>();
     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> added = new LinkedHashMap<>();
+    
     for (Map.Entry<AddressTag, List<BadgeSetsEvent>> entry : incomingByBadge.entrySet()) {
       AddressTag address = entry.getKey();
       for (BadgeSetsEvent badgeSets : entry.getValue()) {
@@ -144,6 +158,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
         added.put(address, result.addedVotes());
       }
     }
+    
     return new FollowSetsMerge(List.copyOf(merged.values()), List.copyOf(changed), added);
   }
 
@@ -167,6 +182,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   private record FollowSetsMerge(
      List<BadgeSetsEvent> allBadgeSets,
      List<BadgeSetsEvent> changedBadgeSets,
-     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge) {}
+     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge) {
+  }
 
 }

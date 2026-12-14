@@ -53,11 +53,14 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingBadgeSetsEvent, @NonNull Relay fromRelay) {
     log.info("processing incoming badgeSetsEvent\n{}", incomingBadgeSetsEvent.createPrettyPrintJson());
 
-    PubKeyTag recipientPubKeyTag = incomingBadgeSetsEvent.requireFirstTag(PubKeyTag.class);
-    AddressTag badgeDefinitionReputationEventAsAddressTag = incomingBadgeSetsEvent.requireFirstTag(AddressTag.class);
-    Optional<BadgeSetsEvent> current = cacheBadgeSetsEventServiceIF.getBy(recipientPubKeyTag, badgeDefinitionReputationEventAsAddressTag);
+    Optional<BadgeSetsEvent> current = 
+       cacheBadgeSetsEventServiceIF.getBy(
+          incomingBadgeSetsEvent.requireFirstTag(PubKeyTag.class),
+          incomingBadgeSetsEvent.requireFirstTag(AddressTag.class));
+    
     BadgeSetsEvent incoming = cacheBadgeSetsEventServiceIF.materialize(incomingBadgeSetsEvent)
        .orElseThrow(() -> new NostrException("Could not resolve BadgeSets " + incomingBadgeSetsEvent.getId()));
+    
     BadgeMerge merge = merge(current, List.of(incoming));
     if (merge.addedVotes().isEmpty()) {
       return current.map(BaseEvent::asGenericEventRecord);
