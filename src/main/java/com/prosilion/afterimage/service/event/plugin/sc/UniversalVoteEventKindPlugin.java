@@ -75,12 +75,6 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
     return followSetsEventKindPlugin.processIncomingCuratedBadgeAwardCanonicalEvent(award, fromRelay);
   }
 
-  private boolean isLocalCuration(GenericEventRecord candidate) {
-    // Reputation definition lookup uses the curator's identity and relay.
-    return superconductorInstanceIdentity.getPublicKey().equals(candidate.getPublicKey())
-       && candidate.getRelayTag().map(RelayTag::getRelay).filter(superconductorRelay::equals).isPresent();
-  }
-
   private CuratedBadgeAwardCanonicalEvent curateAndPersist(EventIF incomingVoteEvent, Relay fromRelay) {
     AddressTag suppliedAddressTag = incomingVoteEvent.requireFirstTag(AddressTag.class);
     log.debug("calling cacheCuratedBadgeDefinitionGenericEventServiceIF.getByDirect(suppliedAddressTag, relayTag(nullable), fromRelay):\n  {}", suppliedAddressTag);
@@ -106,6 +100,12 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
     super.processIncomingEvent(curatedBadgeAwardCanonicalEvent, fromRelay)
        .orElseThrow(() -> new NostrException("Could not save curated vote " + curatedBadgeAwardCanonicalEvent.getId()));
     return curatedBadgeAwardCanonicalEvent;
+  }
+
+  private boolean isLocalCuration(GenericEventRecord candidate) {
+    // Reputation definition lookup uses the curator's identity and relay.
+    return superconductorInstanceIdentity.getPublicKey().equals(candidate.getPublicKey())
+       && candidate.getRelayTag().map(RelayTag::getRelay).filter(superconductorRelay::equals).isPresent();
   }
 
   @Override

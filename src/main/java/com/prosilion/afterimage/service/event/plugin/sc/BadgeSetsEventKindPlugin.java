@@ -65,8 +65,6 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
     return Optional.of(persistMerged(merge.badgeSets(), fromRelay));
   }
 
-  record BadgeMerge(BadgeSetsEvent badgeSets, List<CuratedBadgeAwardCanonicalEvent> addedVotes) {}
-
   BadgeMerge merge(Optional<BadgeSetsEvent> current, List<BadgeSetsEvent> incoming) {
     BadgeDefinitionReputationEvent definition = incoming.getFirst().getBadgeDefinitionReputationEvent();
     Map<String, CuratedBadgeAwardCanonicalEvent> byVoteId = new LinkedHashMap<>();
@@ -121,4 +119,6 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
   public Kind getKind() {
     return Kind.BADGE_SETS_EVENT;
   }
+
+  record BadgeMerge(BadgeSetsEvent badgeSets, List<CuratedBadgeAwardCanonicalEvent> addedVotes) {}
 }
