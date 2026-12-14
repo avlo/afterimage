@@ -98,11 +98,6 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
        });
   }
 
-  private record FollowSetsMerge(
-     List<BadgeSetsEvent> allBadgeSets,
-     List<BadgeSetsEvent> changedBadgeSets,
-     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge) {}
-
   private Optional<GenericEventRecord> mergeAndCommit(PubKeyTag recipient, List<BadgeSetsEvent> incoming, Relay fromRelay) {
     Optional<FollowSetsEvent> current = cacheFollowSetsEventServiceIF.getBy(recipient).stream()
        .max(Comparator.comparing(BaseEvent::getCreatedAt));
@@ -168,4 +163,10 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   public Kind getKind() {
     return Kind.FOLLOW_SETS;
   }
+
+  private record FollowSetsMerge(
+     List<BadgeSetsEvent> allBadgeSets,
+     List<BadgeSetsEvent> changedBadgeSets,
+     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge) {}
+
 }
