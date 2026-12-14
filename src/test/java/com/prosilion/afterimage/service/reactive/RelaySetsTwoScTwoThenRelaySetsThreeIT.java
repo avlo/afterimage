@@ -69,7 +69,6 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   private static final int BASE = 3;
   private static final int count = 20;
   private static final int EXPECTED_SCORE = BASE + count;
-  private static final int ERROR_MARGIN = 1;
 
   private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
 
@@ -144,14 +143,14 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber_B);
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, BASE);
 
     RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
        aImg_3_EventSubscriber_A);
 
-    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, 3);
+    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, BASE);
 
 //  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
@@ -167,6 +166,20 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     waitPauseExtended();
 
     expectedResult(EXPECTED_SCORE);
+
+    submitSCEvent(
+       createDownvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+       superconductorRelayUrlTwo);
+
+    expectedResult(EXPECTED_SCORE-1);
+
+    submitSCEvent(
+       createDownvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+       superconductorRelayUrlTwo);
+
+    expectedResult(EXPECTED_SCORE-2);
+    
+    waitPause();
   }
 
   private void expectedResult(int expectedScore) throws InterruptedException {
@@ -215,8 +228,6 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     List<EventIF> events = getEventIFs(subscriber.getItems());
     validateCount(events, expectedCount);
 
-    int lowerBound = expectedScore - ERROR_MARGIN;
-
     List<Integer> scores = events.stream().map(EventIF::getContent).map(Integer::parseInt).toList();
 
     if (scores.contains(expectedScore)) {
@@ -242,7 +253,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     builder.append(String.format("%s expected score: [%s]%n", subscriberName, expectedScore));
     builder.append(String.format("%s   actual score: [%s]%n", subscriberName, actualScore));
     builder.append("--------\n");
-    builder.append(String.format("%s    lower bound: [%s]%n", subscriberName, lowerBound));
+    builder.append(String.format("%s    lower bound: [%s]%n", subscriberName, expectedScore));
     builder.append("--------\n");
     builder.append(String.format("score events content: [%s]%n", events.stream().map(EventIF::getContent).collect(Collectors.joining(", \n"))));
     builder.append(String.format("score events:%n%s", events.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n"))));
@@ -251,8 +262,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     builder.append(endWarning);
     builder.append(endWarning);
     builder.append(endWarning);
-    boolean condition = actualScore >= lowerBound && actualScore <= EXPECTED_SCORE;
-    if (!condition) {
+    if (actualScore != expectedScore) {
       throw new NostrCheckedException(builder.toString());
     }
     return events;
