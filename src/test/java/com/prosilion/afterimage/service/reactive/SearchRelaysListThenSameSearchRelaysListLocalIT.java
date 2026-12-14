@@ -121,7 +121,7 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
 
     validateSpecificAfterimageRequestResults(subscriber_1, 1, 2);
     validateSpecificAfterimageRequestResults(subscriber_2, 1, 2);
-    validateSpecificAfterimageRequestResults(subscriber_3, 1, 7);
+    validateSpecificAfterimageRequestResults(subscriber_3, 1, 2);
 
     //    submit same SC relay again
     BaseEvent searchRelaysListEventMessageSameRelay_3 = createSearchRelaysListEventMessageSameRelay();
