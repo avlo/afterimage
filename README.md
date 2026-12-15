@@ -12,7 +12,7 @@
 
 ![AfterImage Mesh-Network Topography](afterimage-network-diagram.png "AfterImage Mesh-Network Topography")
 
-AfterImage is a <abbr title="reputation continuity and uninterrupted scoring whether relays are added or removed">fault-tolerant</abbr> reputation relay mesh network.  It utilizes <a href="https://github.com/nostr-protocol/nips/blob/master/58.md">reputation definitions </a> to calculate reputation scores for public-key events, aggregating all event history scoring across the network.
+AfterImage is a <abbr title="reputation continuity and uninterrupted scoring whether relays are added or removed">fault-tolerant</abbr> reputation relay mesh network.  It utilizes <a href="https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event">reputation definitions </a> to calculate reputation scores for public-key events, aggregating all event history scoring across the network.
 
 Reputation definition formulae and/or functions are <a href="https://github.com/nostr-protocol/nips/blob/master/78.md">definable by any AfterImage user</a>.
 
@@ -140,6 +140,65 @@ run with docker logging displayed to console:
 </details>
 
 <hr style="border:2px solid grey">
+
+### Nostr reputation formulae / function
+Formula Events determine how scoring occurs.  Each must:
+- be of kind type `30078`
+- contain a unique `"d" tag`
+- contain a unique `"a" tag`, referencing an existing event `Kind:30009 Badge Definition Event` (including source relay URL)
+- `content` must be either a formula or function 
+
+```java
+{
+  ...
+  "kind": 30078,
+  "tags": [
+    ["d", "<UUID>"], // user_defined_unique_identifier
+    ["a", "30009:<badge_definition_creator_public_key>:<badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
+    ...
+    ["relay", "<formula_relay_url>"],
+  ]
+   "content": "<formula>"   
+  ...
+}
+```
+
+for example, an *upvote* formula...
+
+
+```java
+{
+  ...
+  "kind": 30078,
+  "tags": [
+    ["d", "<my_upvote>"], // user_defined_unique_identifier
+    ["a", "30009:<badge_definition_creator_public_key>:<a_badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
+    ...
+    ["relay", "<formula_relay_url>"],
+  ]
+   "content": "+1"
+  ...
+}
+```
+
+... or a *downvote* formula
+```java
+{
+  ...
+  "kind": 30078,
+  "tags": [
+    ["d", "<my_downvote>"], // user_defined_unique_identifier
+    ["a", "30009:<badge_definition_creator_public_key>:<another_badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
+    ...
+    ["relay", "<formula_relay_url>"],
+  ]
+   "content": "+1"   
+  ...
+}
+```
+
+<hr style="border:2px solid grey">
+
 
 ### Nostr relay discovery (reputation-input event sources)
 Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/blob/master/51.md#standard-lists) JSON event containing one or more nostr-relays:
