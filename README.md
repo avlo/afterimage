@@ -148,7 +148,7 @@ run with docker logging displayed to console:
 <details><summary>Reputation formulae / functions</summary>
 <blockquote>
 
-Formula Events determine how scoring occurs.  Each must:
+Formula Events determine how scoring occurs.  Each event must:
 - be of kind type `30078`
 - contain a unique `"d" tag`
 - contain a unique `"a" tag`, referencing an existing event `Kind:30009 Badge Definition Event` (including source relay URL)
