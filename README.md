@@ -232,7 +232,7 @@ Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/b
   ...
 }
 ```
-AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) `Kind:8` events as input to its reputation function.    
+AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#example-of-badge-award-event) `Kind:8` events as input to its reputation function.    
 
 </blockquote>
 </details>
