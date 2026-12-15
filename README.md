@@ -257,7 +257,7 @@ Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob
   ...
 }
 ```
-AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) events as input to its relay-mesh network function.
+AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) events as input to its relay-mesh network function.
 
 </blockquote>
 </details>
