@@ -264,7 +264,7 @@ AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nos
 
 ----
 
-<details><summary>Public-Key-Reputation submission request (by Nostr Clients)</summary>
+<details><summary>Web Client public-key reputation score submission request</summary>
 <blockquote>
 
 Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) JSON request with the following request filters:
@@ -276,12 +276,12 @@ Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/ni
   {
     "kinds":[8]
     '#p': ["<REPUTATION_RECIPIENT_PUBKEY>"],
-    '#d': ['UNIT_REPUTATION']
+    '#d': [<REPUTATION_DEFINITION>]
   }
 ]
 ```
 
-AfterImage then applies a [user-provided reputation calculation](src/main/java/com/prosilion/afterimage/calculator/UnitReputationCalculator.java), returning a _**REPUTATION_RECIPIENT_PUBKEY**_'s cumulative reputation score (in [NIP-58 Badge Definition Event](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event) format) as follows:
+AfterImage then applies a [reputation definition calculation](src/main/java/com/prosilion/afterimage/calculator/UnitReputationCalculator.java), returning the reputation recipient's cumulative reputation score (in [NIP-58 Badge Definition Event](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event) format) as follows:
 
 ```java
 {
@@ -289,7 +289,7 @@ AfterImage then applies a [user-provided reputation calculation](src/main/java/c
   "kind": 8,
   "pubkey": "<AFTERIMAGE_RELAY_PUBKEY>",
   "tags": [
-    ["a", "30009:<AFTERIMAGE_RELAY_PUBKEY>:UNIT_REPUTATION"],
+    ["a", "30009:<AFTERIMAGE_RELAY_PUBKEY>:REPUTATION_DEFINITION"],
     ["p", "<REPUTATION_RECIPIENT_PUBKEY>"]
   ]
   "content": "<reputation_score>"
