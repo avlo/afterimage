@@ -141,7 +141,9 @@ run with docker logging displayed to console:
 
 <hr style="border:2px solid grey">
 
-### Reputation formulae / functions
+<details><summary>Reputation formulae / functions</summary>
+<blockquote>
+
 Formula Events determine how scoring occurs.  Each must:
 - be of kind type `30078`
 - contain a unique `"d" tag`
@@ -201,6 +203,9 @@ Formula Events determine how scoring occurs.  Each must:
 }
 ```
 
+</details>
+
+</blockquote>
 </details>
 
 <hr style="border:2px solid grey">
