@@ -145,6 +145,44 @@ run with docker logging displayed to console:
 
 <a name="reputation-formulae-functions"></a>
 
+<details><summary>Web-client public-key reputation score submission request</summary>
+<blockquote>
+
+Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) JSON request with the following request filters:
+
+```java
+[
+  "REQ",
+  "<SUBSCRIPTION_ID>", 
+  {
+    "kinds":[8]
+    '#p': ["<REPUTATION_RECIPIENT_PUBKEY>"],
+    '#d': [<REPUTATION_DEFINITION>]
+  }
+]
+```
+
+AfterImage returns the reputation recipient's cumulative reputation score (in [NIP-58 Badge Definition Event](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event) format) as follows:
+
+```java
+{
+  ...
+  "kind": 8,
+  "pubkey": "<AFTERIMAGE_RELAY_PUBKEY>",
+  "tags": [
+    ["a", "30009:<AFTERIMAGE_RELAY_PUBKEY>:REPUTATION_DEFINITION"],
+    ["p", "<REPUTATION_RECIPIENT_PUBKEY>"]
+  ]
+  "content": "<reputation_score>"
+  ...
+}
+```
+
+</blockquote>
+</details>
+
+----
+
 <details><summary>Reputation formulae / functions</summary>
 <blockquote>
 
@@ -209,6 +247,7 @@ Formula Events determine how scoring occurs.  Each event must:
 
 </details>
 
+Formula Event(s) are then used by AfterImage to calculate & accumulate reputation scores.
 </blockquote>
 </details>
 
@@ -243,7 +282,6 @@ AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nos
 
 Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) `Kind:30002` JSON event containing one or more AfterImage nostr-relays:
 
-
 ```java
 {
   ...
@@ -258,44 +296,6 @@ Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob
 }
 ```
 AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) `Kind:30000` events as input to its relay-mesh network function.
-
-</blockquote>
-</details>
-
-----
-
-<details><summary>Web Client public-key reputation score submission request</summary>
-<blockquote>
-
-Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) JSON request with the following request filters:
-
-```java
-[
-  "REQ",
-  "<SUBSCRIPTION_ID>", 
-  {
-    "kinds":[8]
-    '#p': ["<REPUTATION_RECIPIENT_PUBKEY>"],
-    '#d': [<REPUTATION_DEFINITION>]
-  }
-]
-```
-
-AfterImage then applies a [reputation definition calculation](src/main/java/com/prosilion/afterimage/calculator/UnitReputationCalculator.java), returning the reputation recipient's cumulative reputation score (in [NIP-58 Badge Definition Event](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event) format) as follows:
-
-```java
-{
-  ...
-  "kind": 8,
-  "pubkey": "<AFTERIMAGE_RELAY_PUBKEY>",
-  "tags": [
-    ["a", "30009:<AFTERIMAGE_RELAY_PUBKEY>:REPUTATION_DEFINITION"],
-    ["p", "<REPUTATION_RECIPIENT_PUBKEY>"]
-  ]
-  "content": "<reputation_score>"
-  ...
-}
-```
 
 </blockquote>
 </details>
