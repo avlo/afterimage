@@ -238,6 +238,31 @@ AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nos
 </details>
 
 ----
+<details><summary>Nostr AfterImage relay discovery</summary>
+<blockquote>
+
+Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) JSON event containing one or more AfterImage nostr-relays:
+
+
+```java
+{
+  ...
+  "kind": 30002,
+  "tags": [
+    ["relay", "<AFTERIMAGE_NOSTR_RELAY_1_URL>"],
+    ["relay", "<AFTERIMAGE_NOSTR_RELAY_2_URL>"],
+    ...
+    ["relay", "<AFTERIMAGE_NOSTR_RELAY_n_URL>"],
+  ]        
+  ...
+}
+```
+AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) events as input to its relay-mesh network function.
+
+</blockquote>
+</details>
+
+----
 
 <details><summary>Public-Key-Reputation submission request (by Nostr Clients)</summary>
 <blockquote>
