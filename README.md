@@ -8,26 +8,15 @@
    _// _///  _//     _//   _////   _///   _// _///  _/  _//  _// _///     _//   _////   
                                                                        _//
 ```
-# Nostr Public-Key-reputation relay mesh network  
+# a reputation relay mesh network  
 
 ![AfterImage Mesh-Network Topography](afterimage-network-diagram.png "AfterImage Mesh-Network Topography")
 
-AfterImage is a PublicKey-Reputation <abbr title="AfterImage relays can be made aware of other AfterImage relays, aggregating and transmitting reputations back to the mesh.">nostr relay mesh network</abbr>.  
+AfterImage is a <abbr title="reputation continuity and uninterrupted scoring whether relays are added or removed">fault-tolerant</abbr> reputation relay mesh network.  It utilizes <a href="https://github.com/nostr-protocol/nips/blob/master/58.md">reputation definitions </a> to calculate reputation scores for public-key events, aggregating all event history scoring across the network.
 
-Each <text style="color:#82b366;">AfterImage node</text> listens to <span style="color:#6c8ebf;">nostr relays</span> for PublicKey [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) (vote / reputation-input) <span style="color:#d6b656;">nostr-app</span> events, calculates and updates a reputation for every PublicKey it finds, then transmits that PublicKey's reputation across all known <span style="color:#82b366;">AfterImage peers</span>.
+Reputation definition formulae and/or functions are <a href="https://github.com/nostr-protocol/nips/blob/master/78.md">definable by any AfterImage user</a>.
 
-These PublicKey-Reputations are then available for <span style="color:#9673a6;">Nostr clients</span> to query.
-
-Reputations are calculated from custom reputation formulae/functions defined by the AfterImage operator.
-
-### Core functions:
-- vote/reputation-input recipient-PublicKey event listener 
-- reputation calculator 
-- reputation relay/server
-- reputation mesh-network / reputation aggregator
-
-### Secondary function:
-- [extensible reputation-authority framework](DEVELOPMENT.md/#architecture)
+Reputation scores are available for any web-client implementing JSON <a href="https://github.com/nostr-protocol/nips/blob/master/58.md">Nostr Badge Award Events</a> to query.
 
 ----
 
