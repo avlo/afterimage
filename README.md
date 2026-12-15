@@ -14,7 +14,7 @@
 
 AfterImage is a <abbr title="reputation continuity and uninterrupted scoring whether relays are added or removed">fault-tolerant</abbr> reputation relay mesh network.  It utilizes <a href="https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event">reputation definitions </a> to calculate reputation scores for public-key events, aggregating all event history scoring across the network.
 
-Reputation definition formulae and/or functions are <a href="https://github.com/nostr-protocol/nips/blob/master/78.md">definable by any AfterImage user</a>.
+Reputation definition formulae and/or functions are <a href="#reputation-formulae-functions">definable by any AfterImage user</a>.
 
 Reputation scores are available for any web-client implementing JSON <a href="https://github.com/nostr-protocol/nips/blob/master/58.md">Nostr Badge Award Events</a> to query.
 
@@ -142,6 +142,8 @@ run with docker logging displayed to console:
 <hr style="border:2px solid grey">
 
 ##### Event Types
+
+<a name="reputation-formulae-functions"></a>
 
 <details><summary>Reputation formulae / functions</summary>
 <blockquote>
