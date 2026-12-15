@@ -141,7 +141,7 @@ run with docker logging displayed to console:
 
 <hr style="border:2px solid grey">
 
-##### Event Types
+### Event Types
 
 <a name="reputation-formulae-functions"></a>
 
