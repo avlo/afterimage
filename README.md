@@ -141,6 +141,8 @@ run with docker logging displayed to console:
 
 <hr style="border:2px solid grey">
 
+##### Event Types
+
 <details><summary>Reputation formulae / functions</summary>
 <blockquote>
 
@@ -208,10 +210,10 @@ Formula Events determine how scoring occurs.  Each must:
 </blockquote>
 </details>
 
-<hr style="border:2px solid grey">
+----
+<details><summary>Nostr relay discovery (reputation-input event sources)</summary>
+<blockquote>
 
-
-### Nostr relay discovery (reputation-input event sources)
 Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/blob/master/51.md#standard-lists) JSON event containing one or more nostr-relays:
 
 
@@ -230,9 +232,13 @@ Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/b
 ```
 AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) events as input to its reputation function.    
 
-<hr style="border:2px solid grey">
+</blockquote>
+</details>
 
-### Public-Key-Reputation submission request (by Nostr Clients)
+----
+
+<details><summary>Public-Key-Reputation submission request (by Nostr Clients)</summary>
+<blockquote>
 
 Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) JSON request with the following request filters:
 
@@ -263,9 +269,11 @@ AfterImage then applies a [user-provided reputation calculation](src/main/java/c
   ...
 }
 ```
+
+</blockquote>
+</details>
+
 <hr style="border:2px solid grey">
-
-
 
 ### Reputation permanence
 Afterimage reputation events adhere to [NIP-58 Award Badge Specification](https://github.com/nostr-protocol/nips/blob/master/58.md#badges)- and a such- are immutable and non-transferable.
