@@ -216,7 +216,7 @@ Formula Events determine how scoring occurs.  Each must:
 <details><summary>Nostr relay discovery (reputation-input event sources)</summary>
 <blockquote>
 
-Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/blob/master/51.md#standard-lists) JSON event containing one or more nostr-relays:
+Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/blob/master/51.md#standard-lists) `Kind:10007` JSON event containing one or more nostr-relays:
 
 
 ```java
@@ -232,7 +232,7 @@ Upon receiving a [NIP-51 Search Relays](https://github.com/nostr-protocol/nips/b
   ...
 }
 ```
-AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) events as input to its reputation function.    
+AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) `Kind:8` events as input to its reputation function.    
 
 </blockquote>
 </details>
@@ -241,7 +241,7 @@ AfterImage monitors those relays for [NIP-58 Badge Award](https://github.com/nos
 <details><summary>Nostr AfterImage relay discovery</summary>
 <blockquote>
 
-Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) JSON event containing one or more AfterImage nostr-relays:
+Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) `Kind:30002` JSON event containing one or more AfterImage nostr-relays:
 
 
 ```java
@@ -257,7 +257,7 @@ Upon receiving a [NIP-51 Relay Sets](https://github.com/nostr-protocol/nips/blob
   ...
 }
 ```
-AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) events as input to its relay-mesh network function.
+AfterImage monitors those relays for [NIP-51 Follow Sets](https://github.com/nostr-protocol/nips/blob/master/51.md#sets) `Kind:30000` events as input to its relay-mesh network function.
 
 </blockquote>
 </details>
