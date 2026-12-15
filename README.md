@@ -141,7 +141,7 @@ run with docker logging displayed to console:
 
 <hr style="border:2px solid grey">
 
-### Nostr reputation formulae / function
+### Reputation formulae / functions
 Formula Events determine how scoring occurs.  Each must:
 - be of kind type `30078`
 - contain a unique `"d" tag`
