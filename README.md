@@ -177,7 +177,7 @@ Formula Events determine how scoring occurs.  Each must:
   ...
   "kind": 30078,
   "tags": [
-    ["d", "<my_upvote>"],
+    ["d", "<my_upvote_formula_uuid>"],
     ["a", "30009:<badge_definition_creator_public_key>:<a_badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
     ...
     ["relay", "<formula_relay_url>"],
@@ -197,7 +197,7 @@ Formula Events determine how scoring occurs.  Each must:
   ...
   "kind": 30078,
   "tags": [
-    ["d", "<my_downvote>"],
+    ["d", "<my_downvote_formula_uuid>"],
     ["a", "30009:<badge_definition_creator_public_key>:<another_badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
     ...
     ["relay", "<formula_relay_url>"],
