@@ -163,8 +163,8 @@ Formula Events determine how scoring occurs.  Each must:
 }
 ```
 
-for example, an *upvote* formula...
-
+<details>
+  <summary>example, upvote formula</summary>
 
 ```java
 {
@@ -181,7 +181,11 @@ for example, an *upvote* formula...
 }
 ```
 
-... or a *downvote* formula
+</details>
+
+<details>
+  <summary>example, downvote formula</summary>
+
 ```java
 {
   ...
@@ -192,10 +196,12 @@ for example, an *upvote* formula...
     ...
     ["relay", "<formula_relay_url>"],
   ]
-   "content": "+1"   
+   "content": "-1"   
   ...
 }
 ```
+
+</details>
 
 <hr style="border:2px solid grey">
 
