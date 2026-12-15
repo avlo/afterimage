@@ -303,7 +303,7 @@ AfterImage then applies a [reputation definition calculation](src/main/java/com/
 <hr style="border:2px solid grey">
 
 ### Reputation permanence
-Afterimage reputation events adhere to [NIP-58 Award Badge Specification](https://github.com/nostr-protocol/nips/blob/master/58.md#badges)- and a such- are immutable and non-transferable.
+Afterimage reputation events adhere to [NIP-58 Award Badge Specification](https://github.com/nostr-protocol/nips/blob/master/58.md#badges)- and as such- are hisotircally immutable.
 
 <hr style="border:2px solid grey">
 
