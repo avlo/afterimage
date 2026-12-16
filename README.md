@@ -157,12 +157,12 @@ Upon receiving a web-client JSON request with the following request filters:
   {
     "kinds":[8]
     '#p': ["<REPUTATION_RECIPIENT_PUBKEY>"],
-    '#d': ["<REPUTATION_DEFINITION_UUID>"]
+    '#d': ["<REPUTATION_DEFINITION_UUID>"] // optional filter by REPUTATION_DEFINITION_UUID
   }
 ]
 ```
 
-AfterImage returns the reputation recipient's cumulative reputation score (in [NIP-58 Badge Award Event](https://github.com/nostr-protocol/nips/blob/master/58.md#example-of-badge-award-event) format) pertaining to *REPUTATION_DEFINITION_UUID* context, as follows:
+AfterImage returns the reputation recipient's cumulative reputation score in [NIP-58 Badge Award Event](https://github.com/nostr-protocol/nips/blob/master/58.md#example-of-badge-award-event) format (optionally filtered by *REPUTATION_DEFINITION_UUID* context, above), as follows:
 
 ```java
 {
@@ -170,8 +170,9 @@ AfterImage returns the reputation recipient's cumulative reputation score (in [N
   "kind": 8,
   "pubkey": "<AFTERIMAGE_PUBKEY>",
   "tags": [
-    ["a", "30009:<AFTERIMAGE_PUBKEY>:<REPUTATION_DEFINITION_UUID>"],
+    ["a", "30009:<REPUTATION_DEFINITION_CREATOR_PUBKEY>:<REPUTATION_DEFINITION_UUID>", "<AFTERIMAGE_RELAY_URL>"],
     ["p", "<REPUTATION_RECIPIENT_PUBKEY>"],
+    ...
     ["relay", "<AFTERIMAGE_RELAY_URL>"]
   ]
   "content": "<REPUTATION_SCORE>"
