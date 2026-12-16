@@ -141,9 +141,7 @@ run with docker logging displayed to console:
 
 <hr style="border:2px solid grey">
 
-### AfterImage Event Types
-
-<a name="reputation-formulae-functions"></a>
+### Request Types
 
 <details><summary>Public-key reputation score submission request</summary>
 <blockquote>
@@ -185,10 +183,12 @@ AfterImage returns the reputation recipient's cumulative reputation score in [NI
 
 ----
 
+### Definition and Scoring Event Types
+
 <details><summary>Reputation formulae / functions</summary>
 <blockquote>
 
-Formula Events determine how scoring occurs.  Each event must:
+Formula Events determine how scoring is performed.  Each event must:
 - be of kind type `30078`
 - contain a unique `"d" tag`
 - contain a unique `"a" tag`, referencing an existing event `Kind:30009 Badge Definition Event` (including source relay URL)
@@ -254,6 +254,38 @@ Formula Event(s) are then used by AfterImage to calculate & accumulate reputatio
 </details>
 
 ----
+
+<details><summary>Reputation definitions</summary>
+<blockquote>
+
+Reputation definition events are composed of Formulae/Functions and are created by AfterImage on behalf of the user.  They define which events are to be monitored for inclusion in reputation scoring.
+
+*note: not user generated, shown here for awareness / informative purposes only:*
+
+
+```java
+{
+  ...
+  "kind": 30009,
+  "tags": [
+    ["d", "REPUTATION_DEFINITION_UUID" ], // user defined unique reputation definition identifier
+    ["a", "30006:<PLUS_ONE_FORMULA_CREATOR_PUBKEY>:<PLUS_ONE_FORMULA_UUID>", "PLUS_ONE_FORMULA_UUID_RELAY_URL"],
+    ["a", "30006:<MINUS_ONE_FORMULA_CREATOR_PUBKEY>:<MINUS_ONE_FORMULA_UUID>", "MINUS_ONE_FORMULA_UUID_RELAY_URL"],
+    ["p", "<REPUTATION_DEFINITION_CREATOR_PUBKEY>"],
+    ["i", "afterimage:badge_definition_reputation", "AfterimageKindType"]
+   ...
+    ["relay", "<REPUTATION_DEFINITION_RELAY_URL>"],
+  ]
+  ...
+}
+```
+</blockquote>
+</details>
+
+----
+
+### Relay Discovery Event Types
+
 <details><summary>Nostr relay discovery (reputation-input event sources)</summary>
 <blockquote>
 
