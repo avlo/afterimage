@@ -145,10 +145,10 @@ run with docker logging displayed to console:
 
 <a name="reputation-formulae-functions"></a>
 
-<details><summary>Web-client public-key reputation score submission request</summary>
+<details><summary>Public-key reputation score submission request</summary>
 <blockquote>
 
-Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) JSON request with the following request filters:
+Upon receiving a web-client [NIP-58 Badge Award](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-award-event) JSON request with the following request filters:
 
 ```java
 [
@@ -157,7 +157,7 @@ Upon receiving a Nostr [NIP-58 Badge Award](https://github.com/nostr-protocol/ni
   {
     "kinds":[8]
     '#p': ["<REPUTATION_RECIPIENT_PUBKEY>"],
-    '#d': [<REPUTATION_DEFINITION>]
+    '#d': ["<REPUTATION_DEFINITION_UUID>"]
   }
 ]
 ```
@@ -168,12 +168,13 @@ AfterImage returns the reputation recipient's cumulative reputation score (in [N
 {
   ...
   "kind": 8,
-  "pubkey": "<AFTERIMAGE_RELAY_PUBKEY>",
+  "pubkey": "<AFTERIMAGE_PUBKEY>",
   "tags": [
-    ["a", "30009:<AFTERIMAGE_RELAY_PUBKEY>:REPUTATION_DEFINITION"],
-    ["p", "<REPUTATION_RECIPIENT_PUBKEY>"]
+    ["a", "30009:<AFTERIMAGE_PUBKEY>:<REPUTATION_DEFINITION_UUID>"],
+    ["p", "<REPUTATION_RECIPIENT_PUBKEY>"],
+    ["relay", "<AFTERIMAGE_RELAY_URL>"]
   ]
-  "content": "<reputation_score>"
+  "content": "<REPUTATION_SCORE>"
   ...
 }
 ```
@@ -197,12 +198,12 @@ Formula Events determine how scoring occurs.  Each event must:
   ...
   "kind": 30078,
   "tags": [
-    ["d", "<UUID>"], // user_defined_unique_identifier
-    ["a", "30009:<badge_definition_creator_public_key>:<badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
+    ["d", "<FORMULA_UUID>"], // user defined unique formula identifier
+    ["a", "30009:<BADGE_DEFINITION_CREATOR_PUBKEY>:<BADGE_DEFINITION_UUID>", "<BADGE_DEFINITION_RELAY_URL>"],
     ...
-    ["relay", "<formula_relay_url>"],
+    ["relay", "<FORMULA_RELAY_URL>"],
   ]
-   "content": "<formula>"   
+   "content": "<FORMULA>"   
   ...
 }
 ```
@@ -215,12 +216,12 @@ Formula Events determine how scoring occurs.  Each event must:
   ...
   "kind": 30078,
   "tags": [
-    ["d", "<my_upvote_formula_uuid>"],
-    ["a", "30009:<badge_definition_creator_public_key>:<a_badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
-    ...
-    ["relay", "<formula_relay_url>"],
+    ["d", "<MY_UPVOTE_FORMULA_UUID>"],
+    ["a", "30009:<BADGE_DEFINITION_CREATOR_PUBKEY>:<BADGE_DEFINITION_UUID_1>", "<BADGE_DEFINITION_UUID_1_RELAY_URL>"],
+     ...
+    ["relay", "<FORMULA_RELAY_URL>"],
   ]
-   "content": "+1"
+  "content": "+1"
   ...
 }
 ```
@@ -235,12 +236,12 @@ Formula Events determine how scoring occurs.  Each event must:
   ...
   "kind": 30078,
   "tags": [
-    ["d", "<my_downvote_formula_uuid>"],
-    ["a", "30009:<badge_definition_creator_public_key>:<another_badge_definition_unique_identifier>", "<badge_definition_unique_identifier_relay_url>"],
+    ["d", "<MY_DOWNVOTE_FORMULA_UUID>"],
+    ["a", "30009:<BADGE_DEFINITION_CREATOR_PUBKEY>:<BADGE_DEFINITION_UUID_2>", "<BADGE_DEFINITION_UUID_2_RELAY_URL>"],
     ...
-    ["relay", "<formula_relay_url>"],
+    ["relay", "<FORMULA_RELAY_URL>"],
   ]
-   "content": "-1"   
+  "content": "-1"   
   ...
 }
 ```
