@@ -143,7 +143,7 @@ run with docker logging displayed to console:
 
 ### Request Types
 
-<details><summary>Public-key reputation score submission request</summary>
+<details><summary>Public-key reputation score request</summary>
 <blockquote>
 
 Upon receiving a web-client JSON request with the following request filters:
@@ -185,7 +185,7 @@ AfterImage returns the reputation recipient's cumulative reputation score in [NI
 
 ### Definition and Scoring Event Types
 
-<details><summary>Reputation formulae / functions</summary>
+<details><summary>Reputation formulae / functions + associated Badge Definitions</summary>
 <blockquote>
 
 Formula Events determine how scoring is performed.  Each event must:
