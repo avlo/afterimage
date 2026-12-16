@@ -12,11 +12,11 @@
 
 ![AfterImage Mesh-Network Topography](afterimage-network-diagram.png "AfterImage Mesh-Network Topography")
 
-AfterImage is a <abbr title="reputation continuity and uninterrupted scoring whether relays are added or removed">fault-tolerant</abbr> public-key reputation relay mesh network.  It utilizes JSON Nostr <a href="https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event">Badge Definition Events</a>  to calculate reputation scores for public-key events, aggregating all event history scoring across the network.
+AfterImage is a <abbr title="reputation continuity and uninterrupted scoring whether relays are added or removed">fault-tolerant</abbr> public-key reputation relay mesh network.  It utilizes JSON Nostr <a href="https://github.com/nostr-protocol/nips/blob/master/58.md#example-of-a-badge-definition-event">Badge Definition Events</a>  to calculate reputation scores for public-key events, aggregating all event history scoring across the network.
 
 Reputation definitions and their formulae/functions are <a href="#reputation-formulae-functions">definable by any AfterImage user</a>.
 
-Reputation scores are available to any web-client querying JSON Nostr <a href="https://github.com/nostr-protocol/nips/blob/master/58.md">Badge Award Events</a>.
+Reputation scores are available to any web-client querying JSON Nostr <a href="https://github.com/nostr-protocol/nips/blob/master/58.md#example-of-badge-award-event">Badge Award Events</a>.
 
 ----
 
