@@ -4,6 +4,7 @@ import com.prosilion.afterimage.config.web.EventApiAuthUi;
 import com.prosilion.afterimage.config.web.EventApiNoAuthUi;
 import com.prosilion.afterimage.config.web.ReqApiAuthUi;
 import com.prosilion.afterimage.config.web.ReqApiNoAuthUi;
+import com.prosilion.afterimage.controller.AfterimageEventApiNoAuthUi;
 import com.prosilion.afterimage.enums.AfterimageKindType;
 import com.prosilion.afterimage.service.MutedRelaysService;
 import com.prosilion.afterimage.service.RecipientUpdateLock;
@@ -211,18 +212,24 @@ public abstract class AfterimageBaseConfig {
     return new EventKindsAuth(authEventKinds.stream().map(Kind::valueOf).toList());
   }
 
-  @Bean
-  @Conditional(EventKindsAuthCondition.class)
-  EventApiUiIF eventApiAuthUiIF() {
-    return new EventApiAuthUi();
-  }
+//  @Bean
+//  @Conditional(EventKindsAuthCondition.class)
+//  EventApiUiIF eventApiAuthUiIF() {
+//    return new EventApiAuthUi();
+//  }
+//
+//  @Bean
+//  @Conditional(EventKindsNoAuthCondition.class)
+//  EventApiUiIF eventApiNoAuthUiIF() {
+//    return new EventApiNoAuthUi();
+//  }
 
   @Bean
   @Conditional(EventKindsNoAuthCondition.class)
-  EventApiUiIF eventApiNoAuthUiIF() {
-    return new EventApiNoAuthUi();
+  AfterimageEventApiNoAuthUi afterimageEventApiNoAuthUiIF() {
+    return new AfterimageEventApiNoAuthUi();
   }
-
+  
   @Bean
   @Conditional(ReqAuthCondition.class)
   ReqApiUiIF reqApiAuthUiIF() {
