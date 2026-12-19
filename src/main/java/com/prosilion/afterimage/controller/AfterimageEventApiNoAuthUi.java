@@ -5,6 +5,6 @@ import com.prosilion.superconductor.autoconfigure.base.web.event.EventApiNoAuthU
 public class AfterimageEventApiNoAuthUi implements EventApiNoAuthUiIF {
   @Override
   public String getEventNoAuthHtmlFile() {
-    return "thymeleaf/create-badge-definition-reputation-event";
+    return "thymeleaf/badge-definition-reputation-event";
   }
 }

@@ -17,13 +17,11 @@ import com.prosilion.superconductor.base.service.event.plugin.kind.type.EventKin
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.PublishingEventKindTypePlugin;
 import com.prosilion.superconductor.base.service.request.subscriber.NotifierService;
 import lombok.NonNull;
-
 import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-
-import static com.prosilion.superconductor.base.service.event.plugin.kind.type.SuperconductorKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
+import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
 
 public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKindTypePlugin {
   private final Relay localRelay;
@@ -50,9 +48,9 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
 
   void scoreAddedVotes(
      FollowSetsEvent followSets,
-     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge, 
+     Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge,
      Relay fromRelay) {
-    
+
     List<BadgeAwardReputationEvent> existing = cacheFollowSetsEventServiceIF.getBadgeAwardReputationEvents(followSets);
     for (BadgeSetsEvent badgeSets : followSets.getBadgeSetsEventList()) {
       BadgeDefinitionReputationEvent definition = badgeSets.getBadgeDefinitionReputationEvent();

@@ -4,13 +4,12 @@ import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.user.Identity;
 import lombok.NonNull;
-
 import java.time.Duration;
 import java.util.concurrent.TimeUnit;
 
 public abstract class BaseTestFixtures {
   public static boolean WAIT_PAUSE_DEBUG_MODE = false;
-  
+
   private static final Duration DURATION_MINUTES_60 = Duration.ofMinutes(60);
   private static final Duration DURATION_MINUTES_30 = Duration.ofMinutes(30);
   public static final Duration DURATION_MINUTES_15 = Duration.ofMinutes(15);
@@ -21,7 +20,7 @@ public abstract class BaseTestFixtures {
 
   public static final Duration DURATION_MINUTES_DEBUG = DURATION_MINUTES_30;
   public static final Duration DURATION_SECONDS_NORMAL = DURATION_SECONDS_3;
-  
+
   public static final Relay relay = new Relay("ws://localhost:5555");
 
   public static final String TEST_UNIT_REPUTATION = "BADGE_DEFN_UNIT_REP";
@@ -52,7 +51,7 @@ public abstract class BaseTestFixtures {
 //     Identity.generateRandomIdentity();
      Identity.create("eee4585483196998204846989544737603523651520600328805626488477202");
   public static final Identity aImgIdentity =
-     Identity.create("fa11661b5f43c8f18f11861b4d553c47337dac9e351083b27320e311b7b324ac");
+     Identity.create("2684585483196998204846989544737603523651520600328805626488477202");
 
 // *********************
 // variants of above
@@ -83,10 +82,10 @@ public abstract class BaseTestFixtures {
 //     Identity.generateRandomIdentity();
      Identity.create("eee4585483196998204846989544737603523651520600328805626488477203");
 
-  public final Identity superconductorInstanceIdentity;
+  //  public final Identity superconductorInstanceIdentity;
 
   public BaseTestFixtures(@NonNull Identity superconductorInstanceIdentity) {
-    this.superconductorInstanceIdentity = Identity.create("fa11661b5f43c8f18f11861b4d553c47337dac9e351083b27320e311b7b324ac");
+//    this.superconductorInstanceIdentity = Identity.create("fa11661b5f43c8f18f11861b4d553c47337dac9e351083b27320e311b7b324ac");
   }
 
   public void waitPause() throws InterruptedException {
@@ -94,7 +93,7 @@ public abstract class BaseTestFixtures {
     while (manualVal) {
       TimeUnit.MILLISECONDS.sleep(2000);
     }
-    
+
     if (!WAIT_PAUSE_DEBUG_MODE) {
       System.out.printf("waitPause() [%s]...\n", DURATION_SECONDS_NORMAL);
       TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());

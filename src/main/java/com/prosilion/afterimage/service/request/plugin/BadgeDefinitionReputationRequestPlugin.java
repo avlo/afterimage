@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class BadgeDefinitionReputationRequestPlugin extends ReqKindTypePlugin {
   @Autowired
-  public BadgeDefinitionReputationRequestPlugin(@NonNull Identity aImgIdentity) {
-    super(aImgIdentity);
+  public BadgeDefinitionReputationRequestPlugin(@NonNull Identity afterimageInstanceIdentity) {
+    super(afterimageInstanceIdentity);
     log.debug("loaded BadgeDefinitionReputationRequestPlugin bean");
   }
 
