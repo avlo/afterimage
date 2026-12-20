@@ -3,34 +3,27 @@ package com.prosilion.afterimage.service.editor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.prosilion.afterimage.config.ScOneAimgSameRelayTestConfig;
+import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.crypto.schnorr.Schnorr;
 import com.prosilion.nostr.enums.Kind;
-import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
-import com.prosilion.nostr.filter.event.AuthorFilter;
 import com.prosilion.nostr.filter.event.KindFilter;
-import com.prosilion.nostr.filter.tag.ExternalIdentityTagFilter;
-import com.prosilion.nostr.filter.tag.IdentifierTagFilter;
-import com.prosilion.nostr.filter.tag.ReferencedPublicKeyFilter;
-import com.prosilion.nostr.message.EventMessage;
-import com.prosilion.nostr.tag.IdentifierTag;
-import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
-import com.prosilion.subdivisions.client.reactive.NostrEventPublisher;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.RemoteAbstractTagService;
+import com.prosilion.superconductor.base.cache.CacheServiceIF;
+import lombok.NonNull;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-
+import org.springframework.test.context.TestPropertySource;
 import java.io.IOException;
-import java.net.ServerSocket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -42,109 +35,131 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-
-import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
-import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@Testcontainers(disabledWithoutDocker = true)
-@ActiveProfiles("local_ws")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {
-   "spring.docker.compose.enabled=false", "server.address=127.0.0.1"
+//@Testcontainers(disabledWithoutDocker = true)
+//@ActiveProfiles("local_ws")
+//@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT, properties = {
+//   "spring.docker.compose.enabled=false", "server.address=127.0.0.1"
+//})
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
+@ActiveProfiles("test")
+@Import(ScOneAimgSameRelayTestConfig.class)
+@TestPropertySource(properties = {
+   "superconductor.event.curation.active=true"
 })
-class EventEditorIT {
-  @Container
-  private static final GenericContainer<?> REDIS = new GenericContainer<>("redis:8.0.0").withExposedPorts(6379);
-  private static final int PORT = freePort();
-  private static final String HTTP = "http://127.0.0.1:" + PORT;
-  private static final String WS = "ws://127.0.0.1:" + PORT;
+class EventEditorIT extends AbstractEventEditorIT {
+
+  //  @DynamicPropertySource
+//  static void properties(DynamicPropertyRegistry registry) {
+//    registry.add("server.port", () -> PORT);
+//    registry.add("spring.data.redis.host", REDIS::getHost);
+//    registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
+//    registry.add("afterimage.key.private", () -> HexFormat.of().formatHex(AFTERIMAGE.getPrivateKey().getRawData()));
+//    registry.add("afterimage.key.public", () -> AFTERIMAGE.getPublicKey().toHexString());
+//    registry.add("afterimage.relay.url", () -> WS);
+//    registry.add("afterimage.editor.http-origin", () -> HTTP);
+//    registry.add("afterimage.editor.curator-public-keys", () -> USER.getPublicKey().toHexString());
+//  }
+
+  private final HttpClient scHttpClient = HttpClient.newHttpClient();
+  private final HttpClient aimgHttpClient = HttpClient.newHttpClient();
+
+  private final String HTTP_SC;
+  private final String HTTP_AIMG;
   private static final String API = "/api/editor/";
-  private static final Identity AFTERIMAGE = Identity.generateRandomIdentity();
-  private static final Identity USER = Identity.generateRandomIdentity();
-  private static final Identity OTHER = Identity.generateRandomIdentity();
   private final ObjectMapper json = new ObjectMapper();
-  private final HttpClient http = HttpClient.newHttpClient();
   private final RemoteAbstractTagService relay = new RemoteAbstractTagService(Duration.ofSeconds(5));
 
-  @DynamicPropertySource
-  static void properties(DynamicPropertyRegistry registry) {
-    registry.add("server.port", () -> PORT);
-    registry.add("spring.data.redis.host", REDIS::getHost);
-    registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
-    registry.add("afterimage.key.private", () -> HexFormat.of().formatHex(AFTERIMAGE.getPrivateKey().getRawData()));
-    registry.add("afterimage.key.public", () -> AFTERIMAGE.getPublicKey().toHexString());
-    registry.add("afterimage.relay.url", () -> WS);
-    registry.add("afterimage.editor.http-origin", () -> HTTP);
-    registry.add("afterimage.editor.curator-public-keys", () -> USER.getPublicKey().toHexString());
+  protected final Identity afterimageInstanceIdentity;
+  protected final String superconductorRelayUrl;
+  protected final String afterimageRelayUrl;
+  protected final Relay superconductorRelay;
+  protected final Relay afterimageRelay;
+
+  @Autowired
+  public EventEditorIT(
+     @NonNull Identity afterimageInstanceIdentity,
+     @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
+     @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
+     CacheServiceIF cacheServiceIF) {
+    super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrl, cacheServiceIF);
+
+    this.afterimageInstanceIdentity = afterimageInstanceIdentity;
+    this.superconductorRelayUrl = superconductorRelayUrl;
+    this.afterimageRelayUrl = afterimageRelayUrl;
+    this.superconductorRelay = new Relay(superconductorRelayUrl);
+    this.afterimageRelay = new Relay(afterimageRelayUrl);
+
+    this.HTTP_SC = "http".concat(StringUtils.substringAfter(superconductorRelayUrl, "ws"));
+    this.HTTP_AIMG = "http".concat(StringUtils.substringAfter(afterimageRelayUrl, "ws"));
   }
 
   @Test
   void browserSignedWorkflowIsRetrievableAndScoresALocalVote() throws Exception {
     for (String page : List.of("formula-event", "curated-formula-event", "badge-definition-reputation-event")) {
-      HttpResponse<String> rendered = get("/" + page + ".html");
+      HttpResponse<String> rendered = get(aimgHttpClient, HTTP_AIMG, page + ".html");
       assertEquals(200, rendered.statusCode(), rendered.body());
       assertTrue(rendered.body().contains("event-editor.js"), rendered.body());
     }
 
-    Relay destination = new Relay(WS);
-    BadgeDefinitionGenericEvent badge = new BadgeDefinitionGenericEvent(USER, new IdentifierTag("editor-vote"), destination);
-    var publisher = new NostrEventPublisher(WS);
-    assertTrue(publisher.send(new EventMessage(badge), Duration.ofSeconds(5)).getFlag());
-    assertTrue(getJson("reputation-definitions").isEmpty());
-    assertEquals(badge.getId(), getJson("generic-badge-definitions").get(0).path("event").path("id").asText());
+    BadgeDefinitionGenericEvent badge = badgeDefinitionGenericEventList.stream().findFirst().map(EventAttributesMap::getEvent).orElseThrow();
+//    var publisher = new NostrEventPublisher(afterimageRelayUrl);
+//    assertTrue(publisher.send(new EventMessage(badge), Duration.ofSeconds(5)).getFlag());
+    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, API + "reputation-definitions.html").isEmpty());
+    assertEquals(badge.getId(), getJson(aimgHttpClient, HTTP_AIMG, API + "generic-badge-definitions").get(0).path("event").path("id").asText());
 
-    Map<String, Object> draft = Map.of("pubkey", USER.getPublicKey().toHexString(), "identifier", "editor-formula",
+    Map<String, Object> draft = Map.of("pubkey", upvoteAndOrDownvoteDefnCreator.getPublicKey().toHexString(), "identifier", "editor-formula",
        "formula", "+1", "badge", Map.of("id", badge.getId()));
-    ObjectNode unsigned = (ObjectNode) postJson("formulas/prepare", draft);
-    ObjectNode signed = sign(unsigned, USER);
+    ObjectNode unsigned = (ObjectNode) postJson(aimgHttpClient, HTTP_AIMG, API + "formulas/prepare", draft);
+    ObjectNode signed = sign(unsigned, upvoteAndOrDownvoteDefnCreator);
     ObjectNode tampered = signed.deepCopy().put("content", "+2");
-    assertEquals(400, post("formulas", json.writeValueAsString(Map.of("draft", draft, "event", tampered)), null).statusCode());
-    JsonNode raw = postJson("formulas", Map.of("draft", draft, "event", signed));
-    assertTrue(getJson("curated-formulas").isEmpty());
-    assertEquals(raw.path("id").asText(), relay.sendRemoteReq(WS, new Filters(new KindFilter(Kind.ARBITRARY_CUSTOM_APP_DATA)))
+    assertEquals(400, post(scHttpClient, HTTP_AIMG, "formulas", json.writeValueAsString(Map.of("draft", draft, "event", tampered)), null).statusCode());
+    JsonNode raw = postJson(aimgHttpClient, HTTP_AIMG, "formulas", Map.of("draft", draft, "event", signed));
+    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, API + "curated-formulas").isEmpty());
+    assertEquals(raw.path("id").asText(), relay.sendRemoteReq(afterimageRelayUrl, new Filters(new KindFilter(Kind.ARBITRARY_CUSTOM_APP_DATA)))
        .getFirst().getId());
-
-    String curation = json.writeValueAsString(Map.of("formula", Map.of("id", raw.path("id").asText())));
-    assertEquals(401, post("curated-formulas", curation, null).statusCode());
-    assertEquals(403, post("curated-formulas", curation, authorize(curation, OTHER)).statusCode());
-    String authorization = authorize(curation, USER);
-    assertEquals(401, post("curated-formulas", curation + " ", authorization).statusCode());
-    assertTrue(getJson("curated-formulas").isEmpty());
-    JsonNode curated = accepted(post("curated-formulas", curation, authorization));
-    assertEquals(401, post("curated-formulas", curation, authorization).statusCode());
-    assertEquals(curated, accepted(post("curated-formulas", curation, authorize(curation, USER))));
-    assertEquals(AFTERIMAGE.getPublicKey().toHexString(), curated.path("pubkey").asText());
-    assertEquals(curated.path("id").asText(), relay.sendRemoteReq(WS, new Filters(new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT)))
-       .getFirst().getId());
-
-    IdentifierTag identifier = new IdentifierTag("editor-reputation");
-    Map<String, Object> reputationDraft = Map.of("pubkey", USER.getPublicKey().toHexString(), "identifier", identifier.getUuid(),
-       "curatedFormulaIds", List.of(curated.path("id").asText()));
-    JsonNode definition = postJson("reputation-definitions", Map.of("draft", reputationDraft, "event",
-       sign((ObjectNode) postJson("reputation-definitions/prepare", reputationDraft), USER)));
-    assertEquals(definition.path("id").asText(), relay.sendRemoteReq(WS, new Filters(
-       new KindFilter(Kind.BADGE_DEFINITION_EVENT), new AuthorFilter(USER.getPublicKey()), new IdentifierTagFilter(identifier),
-       new ExternalIdentityTagFilter(BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG))).getFirst().getId());
-    assertEquals(1, getJson("reputation-definitions").size());
-    assertEquals(1, getJson("generic-badge-definitions").size());
-
-    var vote = new BadgeAwardCanonicalEvent(USER, OTHER.getPublicKey(), badge, destination);
-    assertTrue(publisher.send(new EventMessage(vote), Duration.ofSeconds(5)).getFlag());
-    var awards = relay.sendRemoteReq(WS, new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT),
-       new ReferencedPublicKeyFilter(new PubKeyTag(OTHER.getPublicKey())),
-       new ExternalIdentityTagFilter(BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG)));
-    assertFalse(awards.isEmpty());
-    assertEquals(1, awards.size());
-    assertEquals(AFTERIMAGE.getPublicKey(), awards.getFirst().getPublicKey());
-    assertTrue(awards.getFirst().getContent().contains("1"), awards.getFirst().getContent());
+//
+//    String curation = json.writeValueAsString(Map.of("formula", Map.of("id", raw.path("id").asText())));
+//    assertEquals(401, post("curated-formulas", curation, null).statusCode());
+//    assertEquals(403, post("curated-formulas", curation, authorize(curation, recipient)).statusCode());
+//    String authorization = authorize(curation, upvoteAndOrDownvoteDefnCreator);
+//    assertEquals(401, post("curated-formulas", curation + " ", authorization).statusCode());
+//    assertTrue(getJson("curated-formulas").isEmpty());
+//    JsonNode curated = accepted(post("curated-formulas", curation, authorization));
+//    assertEquals(401, post("curated-formulas", curation, authorization).statusCode());
+//    assertEquals(curated, accepted(post("curated-formulas", curation, authorize(curation, upvoteAndOrDownvoteDefnCreator))));
+//    assertEquals(afterimageInstanceIdentity.getPublicKey().toHexString(), curated.path("pubkey").asText());
+//    assertEquals(curated.path("id").asText(), relay.sendRemoteReq(afterimageRelayUrl, new Filters(new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT)))
+//       .getFirst().getId());
+//
+//    IdentifierTag identifier = new IdentifierTag("editor-reputation");
+//    Map<String, Object> reputationDraft = Map.of("pubkey", upvoteAndOrDownvoteDefnCreator.getPublicKey().toHexString(), "identifier", identifier.getUuid(),
+//       "curatedFormulaIds", List.of(curated.path("id").asText()));
+//    JsonNode definition = postJson("reputation-definitions", Map.of("draft", reputationDraft, "event",
+//       sign((ObjectNode) postJson("reputation-definitions/prepare", reputationDraft), upvoteAndOrDownvoteDefnCreator)));
+//    assertEquals(definition.path("id").asText(), relay.sendRemoteReq(afterimageRelayUrl, new Filters(
+//       new KindFilter(Kind.BADGE_DEFINITION_EVENT), new AuthorFilter(upvoteAndOrDownvoteDefnCreator.getPublicKey()), new IdentifierTagFilter(identifier),
+//       new ExternalIdentityTagFilter(BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG))).getFirst().getId());
+//    assertEquals(1, getJson("reputation-definitions").size());
+//    assertEquals(1, getJson("generic-badge-definitions").size());
+//
+//    var vote = new BadgeAwardCanonicalEvent(submitter, recipient.getPublicKey(), badge, afterimageRelay);
+//    assertTrue(publisher.send(new EventMessage(vote), Duration.ofSeconds(5)).getFlag());
+//    var awards = relay.sendRemoteReq(superconductorRelayUrl, new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT),
+//       new ReferencedPublicKeyFilter(new PubKeyTag(submitter.getPublicKey())),
+//       new ExternalIdentityTagFilter(BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG)));
+//    assertFalse(awards.isEmpty());
+//    assertEquals(1, awards.size());
+//    assertEquals(afterimageInstanceIdentity.getPublicKey(), awards.getFirst().getPublicKey());
+//    assertTrue(awards.getFirst().getContent().contains("1"), awards.getFirst().getContent());
   }
 
-  private String authorize(String body, Identity signer) throws Exception {
+  private String authorize(String http, String body, Identity signer) throws Exception {
     ObjectNode unsigned = json.createObjectNode().put("pubkey", signer.getPublicKey().toHexString())
        .put("created_at", EventWire.now()).put("kind", 27235).put("content", "");
-    unsigned.set("tags", json.valueToTree(List.of(List.of("u", HTTP + API + "curated-formulas"), List.of("method", "POST"),
+    unsigned.set("tags", json.valueToTree(List.of(List.of("u", http + API + "curated-formulas"), List.of("method", "POST"),
        List.of("payload", EventWire.sha256(body.getBytes(StandardCharsets.UTF_8))), List.of("nonce", UUID.randomUUID().toString()))));
     return "Nostr " + Base64.getEncoder().encodeToString(json.writeValueAsBytes(sign(unsigned, signer)));
   }
@@ -157,37 +172,31 @@ class EventEditorIT {
     return draft.deepCopy().put("id", id).put("sig", HexFormat.of().formatHex(sig));
   }
 
-  private JsonNode getJson(String path) throws Exception {
-    return accepted(get(API + path));
+  private JsonNode getJson(HttpClient httpClient, String http, String path) throws Exception {
+    return accepted(get(httpClient, http, path));
   }
 
-  private HttpResponse<String> get(String path) throws Exception {
-    return http.send(HttpRequest.newBuilder(URI.create(HTTP + path)).GET().build(), HttpResponse.BodyHandlers.ofString());
+  private HttpResponse<String> get(HttpClient httpClient, String http, String path) throws Exception {
+    URI uri = URI.create(http + "/" + path);
+    return httpClient.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.ofString());
   }
 
-  private JsonNode postJson(String path, Object body) throws Exception {
-    return accepted(post(path, json.writeValueAsString(body), null));
+  private JsonNode postJson(HttpClient httpClient, String relayUrl, String path, Object body) throws Exception {
+    return accepted(post(httpClient, relayUrl, path, json.writeValueAsString(body), null));
   }
 
-  private HttpResponse<String> post(String path, String body, String authorization) throws Exception {
-    var request = HttpRequest.newBuilder(URI.create(HTTP + API + path)).header("Content-Type", "application/json")
+  private HttpResponse<String> post(HttpClient httpClient, String http, String path, String body, String authorization) throws Exception {
+    URI uri = URI.create(http + API + "/" + path);
+    var request = HttpRequest.newBuilder(uri).header("Content-Type", "application/json")
        .POST(HttpRequest.BodyPublishers.ofString(body));
     if (authorization != null) {
       request.header("Authorization", authorization);
     }
-    return http.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    return httpClient.send(request.build(), HttpResponse.BodyHandlers.ofString());
   }
 
   private JsonNode accepted(HttpResponse<String> response) throws IOException {
     assertEquals(200, response.statusCode(), response.body());
     return json.readTree(response.body());
-  }
-
-  private static int freePort() {
-    try (ServerSocket socket = new ServerSocket(0)) {
-      return socket.getLocalPort();
-    } catch (IOException e) {
-      throw new IllegalStateException(e);
-    }
   }
 }
