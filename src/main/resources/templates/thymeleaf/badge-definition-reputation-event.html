@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{thymeleaf/event-editor :: head('Reputation Badge Definitions')}"></head>
+<body>
+<main class="container" data-editor="reputation" th:attr="data-api=@{/api/editor/}">
+  <nav th:replace="~{thymeleaf/event-editor :: navigation}"></nav>
+  <h1>Reputation Badge Definitions</h1>
+  <section><h2>Existing reputation definitions</h2><div id="existing"></div></section>
+  <section>
+    <h2>Create a reputation definition</h2>
+    <form id="create">
+      <label for="identifier">Identifier</label>
+      <input id="identifier" class="form-control" maxlength="160" required>
+      <fieldset><legend>Select one or more local curated formulas</legend>
+        <p><a th:href="@{/curated-formula-event.html}">Curate a formula</a> or use the search below.
+          A foreign curation must be curated locally before selection.</p>
+        <div th:replace="~{thymeleaf/event-editor :: picker('Search remote curated formulas')}"></div>
+      </fieldset>
+      <button class="btn btn-primary" type="submit">Sign and create reputation definition</button>
+    </form>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>
