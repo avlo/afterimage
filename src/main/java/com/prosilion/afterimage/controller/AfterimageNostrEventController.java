@@ -41,24 +41,24 @@ import java.util.List;
 @EnableWebSocket
 public class AfterimageNostrEventController<T extends BaseMessage> extends TextWebSocketHandler implements WebSocketConfigurer {
   private final NostrEventController<T> nostrEventController;
-  private final EditorEvents events;
-  private final FormulaEventBuilder formulas;
-  private final CuratedFormulaEventBuilder curated;
-  private final BadgeDefinitionReputationEventBuilder reputation;
+  private final EditorEvents editorEvents;
+  private final FormulaEventBuilder formulaEventBuilder;
+  private final CuratedFormulaEventBuilder curatedFormulaEventBuilder;
+  private final BadgeDefinitionReputationEventBuilder badgeDefinitionReputationEventBuilder;
   private final CuratorAuthorization curatorAuthorization;
 
   public AfterimageNostrEventController(
      @NonNull NostrEventController<T> nostrEventController,
-     @NonNull EditorEvents events,
-     @NonNull FormulaEventBuilder formulas,
-     @NonNull CuratedFormulaEventBuilder curated,
-     @NonNull BadgeDefinitionReputationEventBuilder reputation,
+     @NonNull EditorEvents editorEvents,
+     @NonNull FormulaEventBuilder formulaEventBuilder,
+     @NonNull CuratedFormulaEventBuilder curatedFormulaEventBuilder,
+     @NonNull BadgeDefinitionReputationEventBuilder badgeDefinitionReputationEventBuilder,
      @NonNull CuratorAuthorization curatorAuthorization) {
     this.nostrEventController = nostrEventController;
-    this.events = events;
-    this.formulas = formulas;
-    this.curated = curated;
-    this.reputation = reputation;
+    this.editorEvents = editorEvents;
+    this.formulaEventBuilder = formulaEventBuilder;
+    this.curatedFormulaEventBuilder = curatedFormulaEventBuilder;
+    this.badgeDefinitionReputationEventBuilder = badgeDefinitionReputationEventBuilder;
     this.curatorAuthorization = curatorAuthorization;
   }
 
@@ -77,82 +77,83 @@ public class AfterimageNostrEventController<T extends BaseMessage> extends TextW
     return "thymeleaf/formula-event";
   }
 
+  @GetMapping("/api/editor/reputation-definitions")
+  @ResponseBody
+  public List<EditorEvents.Candidate> reputationDefinitions() {
+    return badgeDefinitionReputationEventBuilder.list();
+  }
+
+  @PostMapping("/api/editor/reputation-definitions/prepare")
+  @ResponseBody
+  public ObjectNode prepareReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Draft draft) {
+    return badgeDefinitionReputationEventBuilder.prepare(draft);
+  }
+
+  @PostMapping("/api/editor/reputation-definitions")
+  @ResponseBody
+  public ObjectNode createReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Submission submission) {
+    return badgeDefinitionReputationEventBuilder.create(submission);
+  }
+
+  @GetMapping("/api/editor/generic-badge-definitions")
+  @ResponseBody
+  public List<EditorEvents.Candidate> genericBadgeDefinitions() {
+    return formulaEventBuilder.candidateBadgeDefinitionEvents();
+  }
+
+  @GetMapping("/api/editor/generic-badge-definitions/search")
+  @ResponseBody
+  public EditorEvents.SearchResults searchGenericBadgeDefinitions(@RequestParam("relay") List<String> relays) {
+    return formulaEventBuilder.searchResultsBadgeDefinitionEvents(relays);
+  }
+
   @GetMapping("/api/editor/formulas")
   @ResponseBody
   public List<EditorEvents.Candidate> formulas() {
-    return formulas.list();
+    return formulaEventBuilder.list();
   }
 
   @PostMapping("/api/editor/formulas/prepare")
   @ResponseBody
   public ObjectNode prepareFormula(@RequestBody FormulaEventBuilder.Draft draft) {
-    return formulas.prepare(draft);
+    ObjectNode prepare = formulaEventBuilder.prepare(draft);
+    return prepare;
   }
 
   @PostMapping("/api/editor/formulas")
   @ResponseBody
   public ObjectNode createFormula(@RequestBody FormulaEventBuilder.Submission submission) {
-    return formulas.create(submission);
+    return formulaEventBuilder.create(submission);
+  }
+
+  @GetMapping("/api/editor/formulas/search")
+  @ResponseBody
+  public EditorEvents.SearchResults searchFormulas(@RequestParam("relay") List<String> relays) {
+    return formulaEventBuilder.searchFormulas(relays);
   }
 
   @GetMapping("/api/editor/curated-formulas")
   @ResponseBody
   public List<EditorEvents.Candidate> curatedFormulas() {
-    return curated.list();
+    return curatedFormulaEventBuilder.list();
   }
-
+  
   @PostMapping(value = "/api/editor/curated-formulas", consumes = "application/json")
   @ResponseBody
   public ObjectNode createCuratedFormula(HttpServletRequest request, @RequestBody byte[] payload) {
     return curatorAuthorization.create(request, payload);
   }
 
-  @GetMapping("/api/editor/reputation-definitions")
+  @GetMapping("/api/editor/curated-formulas/search")
   @ResponseBody
-  public List<EditorEvents.Candidate> reputationDefinitions() {
-    return reputation.list();
-  }
-
-  @PostMapping("/api/editor/reputation-definitions/prepare")
-  @ResponseBody
-  public ObjectNode prepareReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Draft draft) {
-    return reputation.prepare(draft);
-  }
-
-  @PostMapping("/api/editor/reputation-definitions")
-  @ResponseBody
-  public ObjectNode createReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Submission submission) {
-    return reputation.create(submission);
-  }
-
-  @GetMapping("/api/editor/generic-badge-definitions")
-  @ResponseBody
-  public List<EditorEvents.Candidate> genericBadgeDefinitions() {
-    return formulas.badges();
+  public EditorEvents.SearchResults searchCuratedFormulas(@RequestParam("relay") List<String> relays) {
+    return curatedFormulaEventBuilder.search(relays);
   }
 
   @GetMapping("/api/editor/search-relays")
   @ResponseBody
   public List<String> searchRelays() {
-    return events.searchRelays();
-  }
-
-  @GetMapping("/api/editor/generic-badge-definitions/search")
-  @ResponseBody
-  public EditorEvents.SearchResults searchGenericBadgeDefinitions(@RequestParam("relay") List<String> relays) {
-    return formulas.searchBadges(relays);
-  }
-
-  @GetMapping("/api/editor/formulas/search")
-  @ResponseBody
-  public EditorEvents.SearchResults searchFormulas(@RequestParam("relay") List<String> relays) {
-    return formulas.searchFormulas(relays);
-  }
-
-  @GetMapping("/api/editor/curated-formulas/search")
-  @ResponseBody
-  public EditorEvents.SearchResults searchCuratedFormulas(@RequestParam("relay") List<String> relays) {
-    return curated.search(relays);
+    return editorEvents.searchRelays();
   }
 
   @ExceptionHandler(ResponseStatusException.class)

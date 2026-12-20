@@ -25,16 +25,16 @@ public class CuratorAuthorization {
   private static final int HTTP_AUTH_KIND = 27235;
   private static final int AUTH_AGE_SECONDS = 60;
   private final ObjectMapper json;
-  private final CuratedFormulaEventBuilder builder;
+  private final CuratedFormulaEventBuilder curatedFormulaEventBuilder;
   private final String origin;
   private final Set<String> allowed;
   private final Map<String, Long> consumed = new HashMap<>();
 
-  public CuratorAuthorization(ObjectMapper json, CuratedFormulaEventBuilder builder,
+  public CuratorAuthorization(ObjectMapper json, CuratedFormulaEventBuilder curatedFormulaEventBuilder,
       @Value("${afterimage.editor.http-origin:}") String origin,
       @Value("${afterimage.editor.curator-public-keys:}") String keys) {
     this.json = json;
-    this.builder = builder;
+    this.curatedFormulaEventBuilder = curatedFormulaEventBuilder;
     this.origin = origin.isBlank() ? "" : requireOrigin(origin);
     this.allowed = Arrays.stream(keys.split(",")).map(String::strip).filter(key -> !key.isEmpty())
        .map(key -> EventWire.hex(key, 64, "curator public key")).collect(Collectors.toUnmodifiableSet());
@@ -70,7 +70,7 @@ public class CuratorAuthorization {
     }
     consume(auth.path("id").asText(), created + AUTH_AGE_SECONDS, time);
     try {
-      return builder.create(json.readerFor(CuratedFormulaEventBuilder.Request.class)
+      return curatedFormulaEventBuilder.create(json.readerFor(CuratedFormulaEventBuilder.Request.class)
          .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readValue(payload));
     } catch (IOException e) {
       throw EventWire.invalid("Invalid curation request");

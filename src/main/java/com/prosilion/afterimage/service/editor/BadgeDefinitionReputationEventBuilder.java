@@ -26,22 +26,24 @@ import static com.prosilion.afterimage.service.editor.EventWire.invalid;
 @Service
 public class BadgeDefinitionReputationEventBuilder {
   private static final Kind KIND = Kind.BADGE_DEFINITION_EVENT;
-  private final EditorEvents events;
-  private final CuratedFormulaEventBuilder formulas;
-  private final Identity identity;
+  private final EditorEvents editorEvents;
+  private final CuratedFormulaEventBuilder curatedFormulaEventBuilder;
+  private final Identity afterimageInstanceIdentity;
 
-  public BadgeDefinitionReputationEventBuilder(EditorEvents events, CuratedFormulaEventBuilder formulas,
-      @Qualifier("afterimageInstanceIdentity") Identity identity) {
-    this.events = events;
-    this.formulas = formulas;
-    this.identity = identity;
+  public BadgeDefinitionReputationEventBuilder(
+     EditorEvents editorEvents,
+     CuratedFormulaEventBuilder curatedFormulaEventBuilder,
+     @Qualifier("afterimageInstanceIdentity") Identity afterimageInstanceIdentity) {
+    this.editorEvents = editorEvents;
+    this.curatedFormulaEventBuilder = curatedFormulaEventBuilder;
+    this.afterimageInstanceIdentity = afterimageInstanceIdentity;
   }
 
   public record Draft(String pubkey, String identifier, List<String> curatedFormulaIds) {}
   public record Submission(Draft draft, JsonNode event) {}
 
   public List<EditorEvents.Candidate> list() {
-    return events.local(KIND, event -> event.getTypeSpecificTags(ExternalIdentityTag.class)
+    return editorEvents.local(KIND, event -> event.getTypeSpecificTags(ExternalIdentityTag.class)
        .contains(BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG), event -> false);
   }
 
@@ -57,13 +59,13 @@ public class BadgeDefinitionReputationEventBuilder {
     Map<AddressTag, CuratedFormulaEvent> selected = resolve(draft);
     GenericEventRecord record = EventWire.signed(submission.event(),
        prepare(draft, submission.event().path("created_at").asLong(), selected));
-    return EventWire.wire(events.publish(new BadgeDefinitionReputationEvent(record, selected::get)));
+    return EventWire.wire(editorEvents.publish(new BadgeDefinitionReputationEvent(record, selected::get)));
   }
 
   private ObjectNode prepare(Draft draft, long time, Map<AddressTag, CuratedFormulaEvent> selected) {
-    List<BaseTag> tags = new ArrayList<>(events.baseTags(draft.identifier()));
+    List<BaseTag> tags = new ArrayList<>(editorEvents.baseTags(draft.identifier()));
     tags.addAll(selected.keySet());
-    tags.add(new PubKeyTag(identity.getPublicKey()));
+    tags.add(new PubKeyTag(afterimageInstanceIdentity.getPublicKey()));
     tags.add(BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG);
     String content = selected.values().stream().map(formula -> " " + formula.getFormula() + " ("
        + formula.getSetsPairedEvent().getDefinitionEventIdentifierTag().getUuid() + ")")
@@ -79,8 +81,8 @@ public class BadgeDefinitionReputationEventBuilder {
     }
     Map<AddressTag, CuratedFormulaEvent> selected = new LinkedHashMap<>();
     for (String id : draft.curatedFormulaIds()) {
-      CuratedFormulaEvent formula = formulas.requireLocal(id);
-      if (selected.putIfAbsent(events.reference(formula, null), formula) != null) {
+      CuratedFormulaEvent formula = curatedFormulaEventBuilder.requireLocal(id);
+      if (selected.putIfAbsent(editorEvents.reference(formula, null), formula) != null) {
         throw invalid("Select distinct curated formulas");
       }
     }

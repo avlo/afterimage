@@ -9,7 +9,7 @@ import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.FormulaEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
-import com.prosilion.nostr.event.curated.CuratedFormulaEvent;
+import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
@@ -20,9 +20,9 @@ import com.prosilion.nostr.message.EventMessage;
 import com.prosilion.nostr.message.OkMessage;
 import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.tag.AddressTag;
-import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.PubKeyTag;
+import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.nostr.util.Util;
@@ -34,7 +34,6 @@ import lombok.NonNull;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -47,8 +46,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Slf4j
 public abstract class AbstractEventEditorIT extends BaseTestFixtures {
+  public static final String SUPERCONDUCTOR_AFTERIMAGE = "172.19.0.4";
+  public static final Relay SUPERCONDUCTOR_DOCKER_RELAY = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555");
+
   protected List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList;
-  protected final List<EventAttributesMap<FormulaEvent>> formulaEventList;
+//  protected final List<EventAttributesMap<FormulaEvent>> formulaEventList;
 //  protected final List<EventAttributesMap<CuratedFormulaEvent>> dbCuratedFormulaEventList;
 
   protected final String superconductorRelayUrl;
@@ -86,7 +88,7 @@ public abstract class AbstractEventEditorIT extends BaseTestFixtures {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull String superconductorRelayUrl,
      @NonNull String afterimageRelayUrl,
-     CacheServiceIF cacheServiceIF) {
+     CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity);
     this.cacheServiceIF = cacheServiceIF;
 
@@ -100,8 +102,20 @@ public abstract class AbstractEventEditorIT extends BaseTestFixtures {
     this.badgeDefinitionGenericEventList = createBadgeDefinitionGenericEventList();
     setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrl);
 
-    this.formulaEventList = createFormulaEventList();
-    setupFormulaEvents(formulaEventList, afterimageRelayUrl);
+//    this.formulaEventList = createFormulaEventList();
+//    setupFormulaEvents(formulaEventList, afterimageRelayUrl);
+
+    submitRelayEvent(
+       createSearchRelaysListEventMessageAbstractDockerRelay(),
+       afterimageRelayUrl);
+    waitPause();
+  }
+
+  protected BaseEvent createSearchRelaysListEventMessageAbstractDockerRelay() {
+    return new SearchRelaysListEvent(
+       Identity.generateRandomIdentity(),
+       new RelaysTag(SUPERCONDUCTOR_DOCKER_RELAY),
+       "Search Relays List sent from aImg IT 5556");
   }
 
   protected void setupBadgeDefinitionEvents(
@@ -158,73 +172,55 @@ public abstract class AbstractEventEditorIT extends BaseTestFixtures {
     return eventAttributesMap;
   }
 
-  protected List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(
-     List<EventAttributesMap<FormulaEvent>> formulaEvents,
-     String aImgUrl) {
-    formulaEvents.forEach(formulaEvent -> assertTrue(
-       new NostrEventPublisher(aImgUrl)
-          .send(
-             new EventMessage(formulaEvent.getEvent())
-             ,
-             DURATION_MINUTES_DEBUG
-          ).getFlag()));
+//  protected List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(
+//     List<EventAttributesMap<FormulaEvent>> formulaEvents,
+//     String aImgUrl) {
+//    formulaEvents.forEach(formulaEvent -> assertTrue(
+//       new NostrEventPublisher(aImgUrl)
+//          .send(
+//             new EventMessage(formulaEvent.getEvent())
+//             ,
+//             DURATION_MINUTES_DEBUG
+//          ).getFlag()));
+//
+//    List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList(aImgUrl).stream()
+//       .map(curatedFormulaEvent ->
+//          new EventAttributesMap<>(
+//             curatedFormulaEvent,
+//             curatedFormulaEvent.getFormulaEventCreatorPublicKey(),
+//             curatedFormulaEvent.getIdentifierTag())).toList();
+//
+//    return list;
+//  }
 
-    List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList(aImgUrl).stream()
-       .map(curatedFormulaEvent ->
-          new EventAttributesMap<>(
-             curatedFormulaEvent,
-             curatedFormulaEvent.getFormulaEventCreatorPublicKey(),
-             curatedFormulaEvent.getIdentifierTag())).toList();
-
-    return list;
-  }
-
-  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList(String aImgUrl) {
-    List<EventIF> sanityCheckReturnedCuratedFormulaEventIFs = getEventIFs(
-       new NostrSingleRequestService().send(
-          new ReqMessage(
-             Util.generateRandomHex64String(),
-             new Filters(
-                new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT))),
-          aImgUrl));
-
-    log.debug("returned events:");
-    log.debug("  {}", sanityCheckReturnedCuratedFormulaEventIFs.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
-
-    Set<String> sanityCheckFormulaEventIds = sanityCheckReturnedCuratedFormulaEventIFs.stream()
-       .map(eventIF -> eventIF.getTypeSpecificTags(EventTag.class))
-       .flatMap(Collection::stream)
-       .map(EventTag::getEventId)
-       .collect(Collectors.toSet());
-
-    assertTrue(sanityCheckFormulaEventIds.stream().anyMatch(
-       EventAttributesMap.asEventList(formulaEventList).stream().map(FormulaEvent::getId)
-          .toList()::contains));
-
-    return sanityCheckReturnedCuratedFormulaEventIFs.stream().map(eventIF ->
-       new CuratedFormulaEvent(eventIF.asGenericEventRecord())).toList();
-  }
+//  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList(String aImgUrl) {
+//    List<EventIF> sanityCheckReturnedCuratedFormulaEventIFs = getEventIFs(
+//       new NostrSingleRequestService().send(
+//          new ReqMessage(
+//             Util.generateRandomHex64String(),
+//             new Filters(
+//                new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT))),
+//          aImgUrl));
+//
+//    log.debug("returned events:");
+//    log.debug("  {}", sanityCheckReturnedCuratedFormulaEventIFs.stream().map(EventIF::createPrettyPrintJson).collect(Collectors.joining(",\n")));
+//
+//    Set<String> sanityCheckFormulaEventIds = sanityCheckReturnedCuratedFormulaEventIFs.stream()
+//       .map(eventIF -> eventIF.getTypeSpecificTags(EventTag.class))
+//       .flatMap(Collection::stream)
+//       .map(EventTag::getEventId)
+//       .collect(Collectors.toSet());
+//
+//    assertTrue(sanityCheckFormulaEventIds.stream().anyMatch(
+//       EventAttributesMap.asEventList(formulaEventList).stream().map(FormulaEvent::getId)
+//          .toList()::contains));
+//
+//    return sanityCheckReturnedCuratedFormulaEventIFs.stream().map(eventIF ->
+//       new CuratedFormulaEvent(eventIF.asGenericEventRecord())).toList();
+//  }
 
   protected EventIF submitSCEvent(BaseEvent event, String url) {
-//  submit first Event to superconductor
     submitRelayEvent(event, url);
-//  sanity check event submissions processed by superconductor
-//    List<BaseMessage> baseMessages = new NostrSingleRequestService().send(
-//       createSuperconductorReqMessageEvent(generateRandomHex64String(), filters), url);
-//
-//    // TimeUnit.MILLISECONDS.sleep(2500);
-//    log.debug("retrieved superconductor events:");
-//    List<EventIF> receivedEventIFs = getGenericEvents(baseMessages);
-//    receivedEventIFs.stream().map(EventIF::asGenericEventRecord).map(GenericEventRecord::createPrettyPrintJson).forEach(log::debug);
-//
-//    EventIF upvoteEventIF = receivedEventIFs.getFirst();
-//
-//    assertEquals(upvoteEventIF.getId(), event.getId());
-//    assertEquals(upvoteEventIF.getContent(), event.getContent());
-//    assertEquals(upvoteEventIF.getPublicKey().toHexString(), event.getPublicKey().toHexString());
-//    assertEquals(upvoteEventIF.getKind(), event.getKind());
-//
-//    return upvoteEventIF;
     return event;
   }
 

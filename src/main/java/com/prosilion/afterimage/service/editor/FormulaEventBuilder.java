@@ -2,6 +2,7 @@ package com.prosilion.afterimage.service.editor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.prosilion.afterimage.service.editor.EditorEvents.Selection;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
@@ -11,6 +12,7 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.BaseTag;
 import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.IdentifierTag;
+import lombok.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -22,34 +24,37 @@ import static com.prosilion.afterimage.service.editor.EventWire.invalid;
 
 @Service
 public class FormulaEventBuilder {
-  static final Kind KIND = Kind.ARBITRARY_CUSTOM_APP_DATA;
-  private final EditorEvents events;
+  private final EditorEvents editorEvents;
 
-  public FormulaEventBuilder(EditorEvents events) {
-    this.events = events;
+  public FormulaEventBuilder(EditorEvents editorEvents) {
+    this.editorEvents = editorEvents;
   }
 
   public record Draft(String pubkey, String identifier, String formula, EditorEvents.Selection badge) {}
+  
   public record Submission(Draft draft, JsonNode event) {}
 
   public List<EditorEvents.Candidate> list() {
-    return events.local(KIND, FormulaEventBuilder::isFormula, event -> false);
+    return editorEvents.local(Kind.ARBITRARY_CUSTOM_APP_DATA, FormulaEventBuilder::isFormula, event -> false);
   }
 
-  public List<EditorEvents.Candidate> badges() {
-    return events.local(Kind.BADGE_DEFINITION_EVENT, FormulaEventBuilder::isGenericBadge, event -> false);
+  public List<EditorEvents.Candidate> candidateBadgeDefinitionEvents() {
+    return editorEvents.local(Kind.BADGE_DEFINITION_EVENT, FormulaEventBuilder::isGenericBadge, event -> false);
   }
 
-  public EditorEvents.SearchResults searchBadges(List<String> relays) {
-    return events.search(relays, Kind.BADGE_DEFINITION_EVENT, FormulaEventBuilder::isGenericBadge);
+  public EditorEvents.SearchResults searchResultsBadgeDefinitionEvents(List<String> relays) {
+    return editorEvents.search(relays, Kind.BADGE_DEFINITION_EVENT, FormulaEventBuilder::isGenericBadge);
   }
 
   public EditorEvents.SearchResults searchFormulas(List<String> relays) {
-    return events.search(relays, KIND, FormulaEventBuilder::isFormula);
+    return editorEvents.search(relays, Kind.ARBITRARY_CUSTOM_APP_DATA, FormulaEventBuilder::isFormula);
   }
 
   public ObjectNode prepare(Draft draft) {
-    return prepare(draft, EventWire.now(), resolveBadge(draft));
+    long now = EventWire.now();
+    BadgeDefinitionGenericEvent badge = resolveBadge(draft);
+    ObjectNode prepare = prepare(draft, now, badge);
+    return prepare;
   }
 
   public ObjectNode create(Submission submission) {
@@ -60,7 +65,7 @@ public class FormulaEventBuilder {
     BadgeDefinitionGenericEvent badge = resolveBadge(draft);
     GenericEventRecord record = EventWire.signed(submission.event(),
        prepare(draft, submission.event().path("created_at").asLong(), badge));
-    return EventWire.wire(events.publish(new FormulaEvent(record, address -> badge)));
+    return EventWire.wire(editorEvents.publish(new FormulaEvent(record, address -> badge)));
   }
 
   FormulaEvent resolve(GenericEventRecord record) {
@@ -68,30 +73,39 @@ public class FormulaEventBuilder {
       throw invalid("Selected event is not a formula");
     }
     EventWire.verify(EventWire.wire(record));
-    BadgeDefinitionGenericEvent badge = genericBadge(events.resolve(record.requireFirstTag(AddressTag.class)));
+    BadgeDefinitionGenericEvent badge = genericBadge(editorEvents.resolve(record.requireFirstTag(AddressTag.class)));
     return new FormulaEvent(record, address -> badge);
   }
 
-  private ObjectNode prepare(Draft draft, long time, BadgeDefinitionGenericEvent badge) {
-    List<BaseTag> tags = new ArrayList<>(events.baseTags(draft.identifier()));
-    tags.add(events.reference(badge, events.source(draft.badge())));
-    return EventWire.unsigned(draft.pubkey(), time, KIND, tags, checkedFormula(draft.formula()));
+  private ObjectNode prepare(Draft draft, long time, BadgeDefinitionGenericEvent badgeDefinitionGenericEvent) {
+    List<BaseTag> baseTags = editorEvents.baseTags(draft.identifier());
+    List<BaseTag> tags = new ArrayList<>(baseTags);
+
+    String draftedBadge = editorEvents.source(draft.badge());
+    tags.add(editorEvents.reference(badgeDefinitionGenericEvent, draftedBadge));
+
+    String submitterPublicKey = draft.pubkey();
+    String formula = checkedFormula(draft.formula());
+    ObjectNode unsignedFormulaEvent = EventWire.unsigned(submitterPublicKey, time, Kind.ARBITRARY_CUSTOM_APP_DATA, tags, formula);
+    return unsignedFormulaEvent;
   }
 
-  private BadgeDefinitionGenericEvent resolveBadge(Draft draft) {
-    if (draft == null) {
-      throw invalid("Provide formula details");
-    }
-    events.source(draft.badge());
-    return genericBadge(events.resolve(draft.badge(), Kind.BADGE_DEFINITION_EVENT));
+  private BadgeDefinitionGenericEvent resolveBadge(@NonNull Draft draft) {
+    Selection selection = draft.badge();
+    editorEvents.source(selection);
+    GenericEventRecord resolvedGER = editorEvents.resolve(selection, Kind.BADGE_DEFINITION_EVENT);
+    BadgeDefinitionGenericEvent badgeDefinitionGenericEvent = genericBadge(resolvedGER);
+    return badgeDefinitionGenericEvent;
   }
 
   private static BadgeDefinitionGenericEvent genericBadge(GenericEventRecord record) {
     if (!isGenericBadge(record)) {
       throw invalid("Select a generic badge definition, not a reputation definition");
     }
-    EventWire.verify(EventWire.wire(record));
-    return new BadgeDefinitionGenericEvent(record);
+    ObjectNode wire = EventWire.wire(record);
+    EventWire.verify(wire);
+    BadgeDefinitionGenericEvent badgeDefinitionGenericEvent = new BadgeDefinitionGenericEvent(record);
+    return badgeDefinitionGenericEvent;
   }
 
   static boolean isGenericBadge(GenericEventRecord event) {
@@ -101,7 +115,7 @@ public class FormulaEventBuilder {
   }
 
   static boolean isFormula(GenericEventRecord event) {
-    if (event.getKind() != KIND || event.getTypeSpecificTags(IdentifierTag.class).size() != 1) {
+    if (event.getKind() != Kind.ARBITRARY_CUSTOM_APP_DATA || event.getTypeSpecificTags(IdentifierTag.class).size() != 1) {
       return false;
     }
     List<AddressTag> addresses = event.getTypeSpecificTags(AddressTag.class);
@@ -122,7 +136,7 @@ public class FormulaEventBuilder {
       throw invalid("Enter a formula of 1 to 512 characters");
     }
     try {
-      return FormulaEvent.validate(formula, KIND, KIND);
+      return FormulaEvent.validate(formula, Kind.ARBITRARY_CUSTOM_APP_DATA, Kind.ARBITRARY_CUSTOM_APP_DATA);
     } catch (NostrException e) {
       throw invalid("Invalid formula expression");
     }

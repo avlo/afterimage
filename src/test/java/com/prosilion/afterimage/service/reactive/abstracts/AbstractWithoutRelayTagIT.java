@@ -204,7 +204,7 @@ public abstract class AbstractWithoutRelayTagIT extends BaseTestFixtures {
           new Relay(afterimageRelayUrl))).toList();
   }
 
-  protected EventIF submitSCEvent(BaseEvent event, String url, Filters filters) {
+  protected EventIF submitSCEvent(BaseEvent event, String url) {
 //  submit first Event to superconductor
     submitRelayEvent(event, url);
 //  sanity check event submissions processed by superconductor

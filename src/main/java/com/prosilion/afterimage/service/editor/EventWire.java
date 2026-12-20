@@ -34,7 +34,8 @@ final class EventWire {
        .put("created_at", createdAt)
        .put("kind", kind.getValue())
        .put("content", content);
-    event.set("tags", ENCODER_MAPPED_AFTERBURNER.valueToTree(tags));
+    JsonNode value = ENCODER_MAPPED_AFTERBURNER.valueToTree(tags);
+    event.set("tags", value);
     return event;
   }
 

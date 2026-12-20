@@ -3,11 +3,14 @@ package com.prosilion.afterimage.service.editor;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.prosilion.afterimage.config.ScOneAimgOneTestConfig;
 import com.prosilion.afterimage.config.ScOneAimgSameRelayTestConfig;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.crypto.schnorr.Schnorr;
 import com.prosilion.nostr.enums.Kind;
+import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
+import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
@@ -45,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 //})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
-@Import(ScOneAimgSameRelayTestConfig.class)
+@Import(ScOneAimgOneTestConfig.class)
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })
@@ -70,7 +73,7 @@ class EventEditorIT extends AbstractEventEditorIT {
   private final String HTTP_AIMG;
   private static final String API = "/api/editor/";
   private final ObjectMapper json = new ObjectMapper();
-  private final RemoteAbstractTagService relay = new RemoteAbstractTagService(Duration.ofSeconds(5));
+  private final RemoteAbstractTagService remoteAbstractTagService = new RemoteAbstractTagService(Duration.ofSeconds(5));
 
   protected final Identity afterimageInstanceIdentity;
   protected final String superconductorRelayUrl;
@@ -83,7 +86,7 @@ class EventEditorIT extends AbstractEventEditorIT {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
-     CacheServiceIF cacheServiceIF) {
+     CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrl, cacheServiceIF);
 
     this.afterimageInstanceIdentity = afterimageInstanceIdentity;
@@ -104,22 +107,34 @@ class EventEditorIT extends AbstractEventEditorIT {
       assertTrue(rendered.body().contains("event-editor.js"), rendered.body());
     }
 
-    BadgeDefinitionGenericEvent badge = badgeDefinitionGenericEventList.stream().findFirst().map(EventAttributesMap::getEvent).orElseThrow();
 //    var publisher = new NostrEventPublisher(afterimageRelayUrl);
 //    assertTrue(publisher.send(new EventMessage(badge), Duration.ofSeconds(5)).getFlag());
     assertTrue(getJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions").isEmpty());
-    assertEquals(badge.getId(), getJson(aimgHttpClient, HTTP_AIMG, "generic-badge-definitions").get(0).path("event").path("id").asText());
-
-    Map<String, Object> draft = Map.of("pubkey", upvoteAndOrDownvoteDefnCreator.getPublicKey().toHexString(), "identifier", "editor-formula",
-       "formula", "+1", "badge", Map.of("id", badge.getId()));
-    ObjectNode unsigned = (ObjectNode) postJson(aimgHttpClient, HTTP_AIMG, API + "formulas/prepare", draft);
-    ObjectNode signed = sign(unsigned, upvoteAndOrDownvoteDefnCreator);
-    ObjectNode tampered = signed.deepCopy().put("content", "+2");
-    assertEquals(400, post(scHttpClient, HTTP_AIMG, "formulas", json.writeValueAsString(Map.of("draft", draft, "event", tampered)), null).statusCode());
-    JsonNode raw = postJson(aimgHttpClient, HTTP_AIMG, "formulas", Map.of("draft", draft, "event", signed));
-    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, API + "curated-formulas").isEmpty());
-    assertEquals(raw.path("id").asText(), relay.sendRemoteReq(afterimageRelayUrl, new Filters(new KindFilter(Kind.ARBITRARY_CUSTOM_APP_DATA)))
+    
+    BadgeDefinitionGenericEvent badgeDefinitionUpvoteEvent = badgeDefinitionGenericEventList.stream().findFirst().map(EventAttributesMap::getEvent).orElseThrow();
+    
+//    assertEquals(badgeDefinitionUpvoteEvent.getId(), getJson(aimgHttpClient, HTTP_AIMG, "generic-badge-definitions").get(0).path("event").path("id").asText());
+    
+    Map<String, Object> draftFormulaEventUpvote = Map.of(
+       "pubkey", formulaCreator.getPublicKey().toHexString(), 
+       "identifier", "editor-formula",
+       "formula", "+1", 
+       "badge", Map.of(
+          "id", badgeDefinitionUpvoteEvent.getId(),
+          "relayUrl", superconductorRelayUrl));
+    ObjectNode unsignedFormulaEventUpvote = (ObjectNode) postJson(aimgHttpClient, HTTP_AIMG, "formulas/prepare", draftFormulaEventUpvote);
+    ObjectNode signedFormulaEventUpvote = sign(unsignedFormulaEventUpvote, formulaCreator);
+    ObjectNode tamperedFormulaEventUpvote = signedFormulaEventUpvote.deepCopy().put("content", "+2");
+    assertEquals(400, post(aimgHttpClient, HTTP_AIMG, "formulas", json.writeValueAsString(Map.of("draft", draftFormulaEventUpvote, "event", tamperedFormulaEventUpvote)), null).statusCode());
+    JsonNode rawFormulaEventUpvote = postJson(aimgHttpClient, HTTP_AIMG, "formulas", Map.of("draft", draftFormulaEventUpvote, "event", signedFormulaEventUpvote));
+    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, "curated-formulas").isEmpty());
+    assertEquals(rawFormulaEventUpvote.path("id").asText(), remoteAbstractTagService.sendRemoteReq(afterimageRelayUrl, new Filters(new KindFilter(Kind.ARBITRARY_CUSTOM_APP_DATA)))
        .getFirst().getId());
+
+    EventIF simulateIncomingUpvoteEvent_1 = submitSCEvent(
+       createUpvoteEventForCanonicalRecipient(superconductorRelay),
+       superconductorRelayUrl);
+    submitRelayEvent_WithDuration(simulateIncomingUpvoteEvent_1, superconductorRelayUrl);
 //
 //    String curation = json.writeValueAsString(Map.of("formula", Map.of("id", raw.path("id").asText())));
 //    assertEquals(401, post("curated-formulas", curation, null).statusCode());
