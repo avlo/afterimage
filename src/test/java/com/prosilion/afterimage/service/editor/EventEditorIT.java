@@ -4,19 +4,22 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.prosilion.afterimage.config.ScOneAimgOneTestConfig;
-import com.prosilion.afterimage.config.ScOneAimgSameRelayTestConfig;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.crypto.schnorr.Schnorr;
 import com.prosilion.nostr.enums.Kind;
-import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
-import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
+import com.prosilion.nostr.filter.event.AuthorFilter;
 import com.prosilion.nostr.filter.event.KindFilter;
+import com.prosilion.nostr.filter.tag.ExternalIdentityTagFilter;
+import com.prosilion.nostr.filter.tag.IdentifierTagFilter;
+import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.EventTag;
+import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.RemoteAbstractTagService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
@@ -39,7 +42,9 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -113,15 +118,15 @@ class EventEditorIT extends AbstractEventEditorIT {
 //    var publisher = new NostrEventPublisher(afterimageRelayUrl);
 //    assertTrue(publisher.send(new EventMessage(badge), Duration.ofSeconds(5)).getFlag());
     assertTrue(getJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions").isEmpty());
-    
+
     BadgeDefinitionGenericEvent badgeDefinitionUpvoteEvent = badgeDefinitionGenericEventList.stream().findFirst().map(EventAttributesMap::getEvent).orElseThrow();
-    
+
 //    assertEquals(badgeDefinitionUpvoteEvent.getId(), getJson(aimgHttpClient, HTTP_AIMG, "generic-badge-definitions").get(0).path("event").path("id").asText());
-    
+
     Map<String, Object> draftFormulaEventUpvote = Map.of(
-       "pubkey", formulaCreator.getPublicKey().toHexString(), 
-       "identifier", "editor-formula",
-       "formula", "+1", 
+       "pubkey", formulaCreator.getPublicKey().toHexString(),
+       "identifier", formulaUpvoteIdentifierTag.getUuid(),
+       "formula", PLUS_ONE_FORMULA,
        "badge", Map.of(
           "id", badgeDefinitionUpvoteEvent.getId(),
           "relayUrl", superconductorRelayUrl));
@@ -133,52 +138,47 @@ class EventEditorIT extends AbstractEventEditorIT {
     assertFalse(getJson(aimgHttpClient, HTTP_AIMG, "curated-formulas").isEmpty());
 
     String eventId = rawFormulaEventUpvote.path("id").asText();
-    List<GenericEventRecord> genericEventRecords = 
+    List<GenericEventRecord> genericEventRecords =
        remoteAbstractTagService.sendRemoteReq(
           afterimageRelayUrl,
           new Filters(new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT)));
 
     GenericEventRecord first = genericEventRecords.getFirst();
-    assertEquals(eventId, first.requireFirstTag(EventTag.class).getEventId());
+    String curatedFormulaEventTagEventId = first.requireFirstTag(EventTag.class).getEventId();
+    assertEquals(eventId, curatedFormulaEventTagEventId);
 
-    EventIF simulateIncomingUpvoteEvent_1 = submitSCEvent(
+    Map<String, Object> reputationDraft = Map.of(
+       "pubkey", repDefnCreator.getPublicKey().toHexString(),
+       "identifier", reputationIdentifierTag.getUuid(),
+       "curatedFormulaIds", List.of(first.getId()),
+       "relayUrl", afterimageRelayUrl);
+
+    JsonNode prepareReputationDefinition = postJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions/prepare", reputationDraft);
+    ObjectNode signedReputationDefinition = sign((ObjectNode) prepareReputationDefinition, repDefnCreator);
+    
+    JsonNode definition = postJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions",
+       Map.of(
+          "draft", reputationDraft,
+          "event", signedReputationDefinition));
+
+    String reputationDefinitionEventId = definition.path("id").asText();
+    Optional<GenericEventRecord> eventByEventId = cacheServiceIF.getEventByEventId(reputationDefinitionEventId);
+    boolean present = eventByEventId.isPresent();
+    assertTrue(present);
+
+    assertEquals(1, getJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions").size());
+
+    submitSCEvent(
        createUpvoteEventForCanonicalRecipient(superconductorRelay),
        superconductorRelayUrl);
-    submitRelayEvent_WithDuration(simulateIncomingUpvoteEvent_1, superconductorRelayUrl);
-//
-//    String curation = json.writeValueAsString(Map.of("formula", Map.of("id", raw.path("id").asText())));
-//    assertEquals(401, post("curated-formulas", curation, null).statusCode());
-//    assertEquals(403, post("curated-formulas", curation, authorize(curation, recipient)).statusCode());
-//    String authorization = authorize(curation, upvoteAndOrDownvoteDefnCreator);
-//    assertEquals(401, post("curated-formulas", curation + " ", authorization).statusCode());
-//    assertTrue(getJson("curated-formulas").isEmpty());
-//    JsonNode curated = accepted(post("curated-formulas", curation, authorization));
-//    assertEquals(401, post("curated-formulas", curation, authorization).statusCode());
-//    assertEquals(curated, accepted(post("curated-formulas", curation, authorize(curation, upvoteAndOrDownvoteDefnCreator))));
-//    assertEquals(afterimageInstanceIdentity.getPublicKey().toHexString(), curated.path("pubkey").asText());
-//    assertEquals(curated.path("id").asText(), relay.sendRemoteReq(afterimageRelayUrl, new Filters(new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT)))
-//       .getFirst().getId());
-//
-//    IdentifierTag identifier = new IdentifierTag("editor-reputation");
-//    Map<String, Object> reputationDraft = Map.of("pubkey", upvoteAndOrDownvoteDefnCreator.getPublicKey().toHexString(), "identifier", identifier.getUuid(),
-//       "curatedFormulaIds", List.of(curated.path("id").asText()));
-//    JsonNode definition = postJson("reputation-definitions", Map.of("draft", reputationDraft, "event",
-//       sign((ObjectNode) postJson("reputation-definitions/prepare", reputationDraft), upvoteAndOrDownvoteDefnCreator)));
-//    assertEquals(definition.path("id").asText(), relay.sendRemoteReq(afterimageRelayUrl, new Filters(
-//       new KindFilter(Kind.BADGE_DEFINITION_EVENT), new AuthorFilter(upvoteAndOrDownvoteDefnCreator.getPublicKey()), new IdentifierTagFilter(identifier),
-//       new ExternalIdentityTagFilter(BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG))).getFirst().getId());
-//    assertEquals(1, getJson("reputation-definitions").size());
-//    assertEquals(1, getJson("generic-badge-definitions").size());
-//
-//    var vote = new BadgeAwardCanonicalEvent(submitter, recipient.getPublicKey(), badge, afterimageRelay);
-//    assertTrue(publisher.send(new EventMessage(vote), Duration.ofSeconds(5)).getFlag());
-//    var awards = relay.sendRemoteReq(superconductorRelayUrl, new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT),
-//       new ReferencedPublicKeyFilter(new PubKeyTag(submitter.getPublicKey())),
-//       new ExternalIdentityTagFilter(BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG)));
-//    assertFalse(awards.isEmpty());
-//    assertEquals(1, awards.size());
-//    assertEquals(afterimageInstanceIdentity.getPublicKey(), awards.getFirst().getPublicKey());
-//    assertTrue(awards.getFirst().getContent().contains("1"), awards.getFirst().getContent());
+    waitPause();
+
+    RequestSubscriber<BaseMessage> aImg_local_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
+       afterimageRelayUrl,
+       aImg_local_EventSubscriber_A);
+
+    validateSpecificAfterimageRequestResults(aImg_local_EventSubscriber_A, 1, 1);
   }
 
   private String authorize(String http, String body, Identity signer) throws Exception {

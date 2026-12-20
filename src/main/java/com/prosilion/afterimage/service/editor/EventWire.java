@@ -40,8 +40,10 @@ final class EventWire {
   }
 
   static ObjectNode wire(EventIF event) {
-    return unsigned(event.getPublicKey().toHexString(), event.getCreatedAt(), event.getKind(),
-       event.getTags(), event.getContent()).put("id", event.getId()).put("sig", event.getSignature().toString());
+    ObjectNode unsigned = unsigned(event.getPublicKey().toHexString(), event.getCreatedAt(), event.getKind(),
+       event.getTags(), event.getContent());
+    ObjectNode signed = unsigned.put("id", event.getId()).put("sig", event.getSignature().toString());
+    return signed;
   }
 
   static GenericEventRecord signed(JsonNode event, ObjectNode expected) {

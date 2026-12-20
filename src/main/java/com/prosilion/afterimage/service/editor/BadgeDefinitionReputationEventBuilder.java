@@ -48,7 +48,9 @@ public class BadgeDefinitionReputationEventBuilder {
   }
 
   public ObjectNode prepare(Draft draft) {
-    return prepare(draft, EventWire.now(), resolve(draft));
+    Map<AddressTag, CuratedFormulaEvent> resolved = resolve(draft);
+    ObjectNode prepared = prepare(draft, EventWire.now(), resolved);
+    return prepared;
   }
 
   public ObjectNode create(Submission submission) {

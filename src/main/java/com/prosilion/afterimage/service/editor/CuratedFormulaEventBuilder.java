@@ -21,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import static com.prosilion.afterimage.service.editor.EventWire.invalid;
 import static com.prosilion.afterimage.service.editor.FormulaEventBuilder.genericBadge;
@@ -101,11 +102,18 @@ public class CuratedFormulaEventBuilder {
   }
 
   CuratedFormulaEvent requireLocal(String id) {
-    GenericEventRecord record = editorEvents.resolve(new EditorEvents.Selection(id, null), Kind.CURATION_SETS_FORMULA_EVENT);
-    if (!isLocal(record)) {
+    Selection selection = new Selection(id, null);
+    GenericEventRecord record = editorEvents.resolve(selection, Kind.CURATION_SETS_FORMULA_EVENT);
+    if (Objects.nonNull(record.getSignature())) {
+      return curated(record).orElseThrow();
+    }
+    
+    boolean isLocal = isLocal(record);
+    if (!isLocal) {
       throw invalid("Create or reuse a local curation before selecting this formula");
     }
-    return required(record);
+    CuratedFormulaEvent curatedFormulaEvent = required(record);
+    return curatedFormulaEvent;
   }
 
   private boolean isLocal(GenericEventRecord event) {
@@ -117,8 +125,10 @@ public class CuratedFormulaEventBuilder {
   }
 
   private static CuratedFormulaEvent required(GenericEventRecord event) {
-    EventWire.verify(EventWire.wire(event));
-    return curated(event).orElseThrow(() -> invalid("Selected event is not a curated formula"));
+    ObjectNode wire = EventWire.wire(event);
+    EventWire.verify(wire);
+    Optional<CuratedFormulaEvent> curated = curated(event);
+    return curated.orElseThrow(() -> invalid("Selected event is not a curated formula"));
   }
 
   private static Optional<CuratedFormulaEvent> curated(GenericEventRecord event) {

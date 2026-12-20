@@ -92,7 +92,8 @@ public class AfterimageNostrEventController<T extends BaseMessage> extends TextW
   @PostMapping("/api/editor/reputation-definitions/prepare")
   @ResponseBody
   public ObjectNode prepareReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Draft draft) {
-    return badgeDefinitionReputationEventBuilder.prepare(draft);
+    ObjectNode prepare = badgeDefinitionReputationEventBuilder.prepare(draft);
+    return prepare;
   }
 
   @GetMapping("/api/editor/generic-badge-definitions")
