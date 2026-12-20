@@ -99,7 +99,7 @@ class EventEditorIT extends AbstractEventEditorIT {
   @Test
   void browserSignedWorkflowIsRetrievableAndScoresALocalVote() throws Exception {
     for (String page : List.of("formula-event", "curated-formula-event", "badge-definition-reputation-event")) {
-      HttpResponse<String> rendered = get(aimgHttpClient, HTTP_AIMG, page + ".html");
+      HttpResponse<String> rendered = get(aimgHttpClient, HTTP_AIMG, "/" + page + ".html");
       assertEquals(200, rendered.statusCode(), rendered.body());
       assertTrue(rendered.body().contains("event-editor.js"), rendered.body());
     }
@@ -107,8 +107,8 @@ class EventEditorIT extends AbstractEventEditorIT {
     BadgeDefinitionGenericEvent badge = badgeDefinitionGenericEventList.stream().findFirst().map(EventAttributesMap::getEvent).orElseThrow();
 //    var publisher = new NostrEventPublisher(afterimageRelayUrl);
 //    assertTrue(publisher.send(new EventMessage(badge), Duration.ofSeconds(5)).getFlag());
-    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, API + "reputation-definitions.html").isEmpty());
-    assertEquals(badge.getId(), getJson(aimgHttpClient, HTTP_AIMG, API + "generic-badge-definitions").get(0).path("event").path("id").asText());
+    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions").isEmpty());
+    assertEquals(badge.getId(), getJson(aimgHttpClient, HTTP_AIMG, "generic-badge-definitions").get(0).path("event").path("id").asText());
 
     Map<String, Object> draft = Map.of("pubkey", upvoteAndOrDownvoteDefnCreator.getPublicKey().toHexString(), "identifier", "editor-formula",
        "formula", "+1", "badge", Map.of("id", badge.getId()));
@@ -173,12 +173,11 @@ class EventEditorIT extends AbstractEventEditorIT {
   }
 
   private JsonNode getJson(HttpClient httpClient, String http, String path) throws Exception {
-    return accepted(get(httpClient, http, path));
+    return accepted(get(httpClient, http, API + path));
   }
 
   private HttpResponse<String> get(HttpClient httpClient, String http, String path) throws Exception {
-    URI uri = URI.create(http + "/" + path);
-    return httpClient.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.ofString());
+    return httpClient.send(HttpRequest.newBuilder(URI.create(http + path)).GET().build(), HttpResponse.BodyHandlers.ofString());
   }
 
   private JsonNode postJson(HttpClient httpClient, String relayUrl, String path, Object body) throws Exception {
@@ -186,8 +185,7 @@ class EventEditorIT extends AbstractEventEditorIT {
   }
 
   private HttpResponse<String> post(HttpClient httpClient, String http, String path, String body, String authorization) throws Exception {
-    URI uri = URI.create(http + API + "/" + path);
-    var request = HttpRequest.newBuilder(uri).header("Content-Type", "application/json")
+    var request = HttpRequest.newBuilder(URI.create(http + API + path)).header("Content-Type", "application/json")
        .POST(HttpRequest.BodyPublishers.ofString(body));
     if (authorization != null) {
       request.header("Authorization", authorization);
