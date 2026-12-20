@@ -1,0 +1,50 @@
+spring.docker.compose.enabled=false
+superconductor.event.curation.active=true
+
+superconductor.noop.event=false
+superconductor.noop.event.description=application-local_ws.properties afterimage is a nostr-reputation authority relay.  it does not accept events, only requests
+superconductor.key.public=e04e1c1c30df6058433f61681644fd24914f2e02e420496086c61f53eb504c04
+
+# private key needed for creating and signing events TODO: relocate to secure vault
+afterimage.key.private=2684585483196998204846989544737603523651520600328805626488477202
+# public key needed for NIP-02 Kind 3: "follow list" as per https://github.com/nostr-protocol/nips/blob/master/02.md 
+afterimage.key.public=8052388490ed26dba821e76c256ca6afb6a73e87b630a284a45fc2b935e9210e
+
+
+# ws autoconfigure
+server.ssl.enabled=false
+
+# every aImg relays should spec below as command line parameter, ex:
+#afterimage.relay.url=ws://localhost:5556
+#server.port=5556
+# plus
+#   afterimage.relay.url=ws://localhost:5557
+#   server.port=5557
+# etc.
+#afterimage.relay.url=ws://localhost:5556
+#server.port=5556
+
+spring.threads.virtual.enabled=true
+#logging.level.com.prosilion.afterimage=debug
+logging.level.com.prosilion.afterimage.service=info
+#logging.level.com.prosilion.superconductor=debug
+logging.level.com.prosilion.superconductor.autoconfigure.base.service.event.tag=info
+logging.level.com.prosilion.superconductor.autoconfigure.curation.plugin=info
+logging.level.com.prosilion.superconductor.autoconfigure.curation.service.event=info
+logging.level.com.prosilion.superconductor.base.controller=info
+logging.level.com.prosilion.superconductor.base.service.event=info
+logging.level.com.prosilion.subdivisions=info
+logging.pattern.console=%msg%n
+
+spring.jpa.show-sql=false
+
+# redis
+#spring.cache.type=redis
+#spring.data.redis.host=localhost
+#spring.data.redis.port=6380
+spring.jpa.defer-datasource-initialization=true
+spring.jpa.hibernate.ddl-auto=create-drop
+
+#testcontainers.reuse.enable=true // in .testcontainers.properties file
+spring.devtools.restart.enabled=true
+spring.devtools.livereload.enabled=true

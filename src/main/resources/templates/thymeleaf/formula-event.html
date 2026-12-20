@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{thymeleaf/event-editor :: head('Formula Events')}"></head>
+<body>
+<main class="container" data-editor="formula" th:attr="data-api=@{/api/editor/}">
+  <nav th:replace="~{thymeleaf/event-editor :: navigation}"></nav>
+  <h1>Formula Events</h1>
+  <section><h2>Existing formulas</h2><div id="existing"></div></section>
+  <section>
+    <h2>Create a formula</h2>
+    <form id="create">
+      <label for="identifier">Identifier</label>
+      <input id="identifier" class="form-control" maxlength="160" required>
+      <label for="formula">Formula</label>
+      <input id="formula" class="form-control" placeholder="+1" maxlength="512" required>
+      <fieldset><legend>Select a generic badge definition</legend>
+        <div th:replace="~{thymeleaf/event-editor :: picker('Search remote badge definitions')}"></div>
+      </fieldset>
+      <button class="btn btn-primary" type="submit">Sign and create formula</button>
+    </form>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>

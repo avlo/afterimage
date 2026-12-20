@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">Afterimage Event Editor</title>
+  <link rel="stylesheet" th:href="@{/bootstrap-3.3.7.min.css}">
+  <script defer th:src="@{/js/GenericEventRecord.js}"></script>
+  <script defer th:src="@{/js/event-editor.js}"></script>
+</head>
+<body>
+<nav th:fragment="navigation" aria-label="Event editors">
+  <ul class="nav nav-pills">
+    <li><a th:href="@{/formula-event.html}">Formulas</a></li>
+    <li><a th:href="@{/curated-formula-event.html}">Curated formulas</a></li>
+    <li><a th:href="@{/badge-definition-reputation-event.html}">Reputation definitions</a></li>
+  </ul>
+</nav>
+<div th:fragment="picker(searchLabel)">
+  <div id="dependencies"></div>
+  <details>
+    <summary th:text="${searchLabel}">Find on known relays</summary>
+    <div id="relays" role="group" aria-label="Search relays"></div>
+    <button id="search" class="btn btn-default" type="button" disabled>Search selected relays</button>
+    <p id="search-status" role="status" aria-live="polite"></p>
+    <div id="remote"></div>
+  </details>
+</div>
+</body>
+</html>

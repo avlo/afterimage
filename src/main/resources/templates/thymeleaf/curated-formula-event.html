@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{thymeleaf/event-editor :: head('Curated Formula Events')}"></head>
+<body>
+<main class="container" data-editor="curated" th:attr="data-api=@{/api/editor/}">
+  <nav th:replace="~{thymeleaf/event-editor :: navigation}"></nav>
+  <h1>Curated Formula Events</h1>
+  <section><h2>Existing curated formulas</h2><div id="existing"></div></section>
+  <section>
+    <h2>Curate a formula</h2>
+    <p>Select an existing formula or <a th:href="@{/formula-event.html}">create a formula</a> first.</p>
+    <form id="create">
+      <fieldset><legend>Select a formula</legend>
+        <div th:replace="~{thymeleaf/event-editor :: picker('Search remote formulas')}"></div>
+      </fieldset>
+      <button class="btn btn-primary" type="submit">Authorize Afterimage to curate</button>
+    </form>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+</main>
+</body>
+</html>
