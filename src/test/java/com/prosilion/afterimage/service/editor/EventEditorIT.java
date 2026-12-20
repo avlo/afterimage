@@ -11,9 +11,11 @@ import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
 import com.prosilion.nostr.event.EventIF;
+import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
+import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.RemoteAbstractTagService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -39,6 +41,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 //@Testcontainers(disabledWithoutDocker = true)
@@ -127,9 +130,16 @@ class EventEditorIT extends AbstractEventEditorIT {
     ObjectNode tamperedFormulaEventUpvote = signedFormulaEventUpvote.deepCopy().put("content", "+2");
     assertEquals(400, post(aimgHttpClient, HTTP_AIMG, "formulas", json.writeValueAsString(Map.of("draft", draftFormulaEventUpvote, "event", tamperedFormulaEventUpvote)), null).statusCode());
     JsonNode rawFormulaEventUpvote = postJson(aimgHttpClient, HTTP_AIMG, "formulas", Map.of("draft", draftFormulaEventUpvote, "event", signedFormulaEventUpvote));
-    assertTrue(getJson(aimgHttpClient, HTTP_AIMG, "curated-formulas").isEmpty());
-    assertEquals(rawFormulaEventUpvote.path("id").asText(), remoteAbstractTagService.sendRemoteReq(afterimageRelayUrl, new Filters(new KindFilter(Kind.ARBITRARY_CUSTOM_APP_DATA)))
-       .getFirst().getId());
+    assertFalse(getJson(aimgHttpClient, HTTP_AIMG, "curated-formulas").isEmpty());
+
+    String eventId = rawFormulaEventUpvote.path("id").asText();
+    List<GenericEventRecord> genericEventRecords = 
+       remoteAbstractTagService.sendRemoteReq(
+          afterimageRelayUrl,
+          new Filters(new KindFilter(Kind.CURATION_SETS_FORMULA_EVENT)));
+
+    GenericEventRecord first = genericEventRecords.getFirst();
+    assertEquals(eventId, first.requireFirstTag(EventTag.class).getEventId());
 
     EventIF simulateIncomingUpvoteEvent_1 = submitSCEvent(
        createUpvoteEventForCanonicalRecipient(superconductorRelay),

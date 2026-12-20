@@ -83,16 +83,16 @@ public class AfterimageNostrEventController<T extends BaseMessage> extends TextW
     return badgeDefinitionReputationEventBuilder.list();
   }
 
-  @PostMapping("/api/editor/reputation-definitions/prepare")
-  @ResponseBody
-  public ObjectNode prepareReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Draft draft) {
-    return badgeDefinitionReputationEventBuilder.prepare(draft);
-  }
-
   @PostMapping("/api/editor/reputation-definitions")
   @ResponseBody
   public ObjectNode createReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Submission submission) {
     return badgeDefinitionReputationEventBuilder.create(submission);
+  }
+
+  @PostMapping("/api/editor/reputation-definitions/prepare")
+  @ResponseBody
+  public ObjectNode prepareReputationDefinition(@RequestBody BadgeDefinitionReputationEventBuilder.Draft draft) {
+    return badgeDefinitionReputationEventBuilder.prepare(draft);
   }
 
   @GetMapping("/api/editor/generic-badge-definitions")
@@ -113,17 +113,18 @@ public class AfterimageNostrEventController<T extends BaseMessage> extends TextW
     return formulaEventBuilder.list();
   }
 
+  @PostMapping("/api/editor/formulas")
+  @ResponseBody
+  public ObjectNode createFormula(@RequestBody FormulaEventBuilder.Submission submission) {
+    ObjectNode jsonNodes = formulaEventBuilder.create(submission);
+    return jsonNodes;
+  }
+
   @PostMapping("/api/editor/formulas/prepare")
   @ResponseBody
   public ObjectNode prepareFormula(@RequestBody FormulaEventBuilder.Draft draft) {
     ObjectNode prepare = formulaEventBuilder.prepare(draft);
     return prepare;
-  }
-
-  @PostMapping("/api/editor/formulas")
-  @ResponseBody
-  public ObjectNode createFormula(@RequestBody FormulaEventBuilder.Submission submission) {
-    return formulaEventBuilder.create(submission);
   }
 
   @GetMapping("/api/editor/formulas/search")

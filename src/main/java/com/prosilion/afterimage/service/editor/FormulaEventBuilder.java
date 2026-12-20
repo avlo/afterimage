@@ -8,31 +8,48 @@ import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
 import com.prosilion.nostr.event.FormulaEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
+import com.prosilion.nostr.event.curated.CuratedFormulaEvent;
+import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.BaseTag;
 import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.IdentifierTag;
+import com.prosilion.nostr.tag.ReferenceTag;
+import com.prosilion.nostr.user.Identity;
+import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
+import com.prosilion.superconductor.base.service.event.plugin.EventPluginIF;
 import lombok.NonNull;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
 import java.util.ArrayList;
 import java.util.List;
-
 import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import static com.prosilion.afterimage.service.editor.EventWire.invalid;
 
 @Service
 public class FormulaEventBuilder {
+  private final Identity afterimageInstanceIdentity;
   private final EditorEvents editorEvents;
+  private final EventPluginIF eventPluginIF;
+  private final Relay afterimageRelay;
 
-  public FormulaEventBuilder(EditorEvents editorEvents) {
+  public FormulaEventBuilder(
+     @Qualifier("afterimageInstanceIdentity") Identity afterimageInstanceIdentity,
+     @Qualifier("afterimageRelayUrl") String afterimageRelayUrl,
+     EditorEvents editorEvents,
+     EventPlugin eventPluginIF) {
+    this.afterimageInstanceIdentity = afterimageInstanceIdentity;
+    this.afterimageRelay = new Relay(afterimageRelayUrl);
     this.editorEvents = editorEvents;
+    this.eventPluginIF = eventPluginIF;
   }
 
-  public record Draft(String pubkey, String identifier, String formula, EditorEvents.Selection badge) {}
-  
-  public record Submission(Draft draft, JsonNode event) {}
+  public record Draft(String pubkey, String identifier, String formula, EditorEvents.Selection badge) {
+  }
+
+  public record Submission(Draft draft, JsonNode event) {
+  }
 
   public List<EditorEvents.Candidate> list() {
     return editorEvents.local(Kind.ARBITRARY_CUSTOM_APP_DATA, FormulaEventBuilder::isFormula, event -> false);
@@ -62,19 +79,22 @@ public class FormulaEventBuilder {
       throw invalid("Submit a signed formula");
     }
     Draft draft = submission.draft();
-    BadgeDefinitionGenericEvent badge = resolveBadge(draft);
-    GenericEventRecord record = EventWire.signed(submission.event(),
-       prepare(draft, submission.event().path("created_at").asLong(), badge));
-    return EventWire.wire(editorEvents.publish(new FormulaEvent(record, address -> badge)));
-  }
+    BadgeDefinitionGenericEvent badgeDefinitionGenericEvent = resolveBadge(draft);
+    GenericEventRecord badgeDefinitionGenericEventGER = EventWire.signed(submission.event(),
+       prepare(draft, submission.event().path("created_at").asLong(), badgeDefinitionGenericEvent));
 
-  FormulaEvent resolve(GenericEventRecord record) {
-    if (!isFormula(record)) {
-      throw invalid("Selected event is not a formula");
-    }
-    EventWire.verify(EventWire.wire(record));
-    BadgeDefinitionGenericEvent badge = genericBadge(editorEvents.resolve(record.requireFirstTag(AddressTag.class)));
-    return new FormulaEvent(record, address -> badge);
+    FormulaEvent formulaEvent = new FormulaEvent(badgeDefinitionGenericEventGER, address -> badgeDefinitionGenericEvent);
+    GenericEventRecord publishedFormulaEventGER = editorEvents.publish(formulaEvent);
+    ObjectNode formulaEventObjectNode = EventWire.wire(publishedFormulaEventGER);
+
+    CuratedFormulaEvent curatedFormulaEvent = new CuratedFormulaEvent(
+       afterimageInstanceIdentity,
+       formulaEvent,
+       new ReferenceTag(formulaEvent.getRelay().orElseThrow().getUrl()),
+       afterimageRelay);
+    
+    eventPluginIF.processIncomingEvent(curatedFormulaEvent.asGenericEventRecord(), afterimageRelay);
+    return formulaEventObjectNode;
   }
 
   private ObjectNode prepare(Draft draft, long time, BadgeDefinitionGenericEvent badgeDefinitionGenericEvent) {
@@ -98,7 +118,7 @@ public class FormulaEventBuilder {
     return badgeDefinitionGenericEvent;
   }
 
-  private static BadgeDefinitionGenericEvent genericBadge(GenericEventRecord record) {
+  static BadgeDefinitionGenericEvent genericBadge(GenericEventRecord record) {
     if (!isGenericBadge(record)) {
       throw invalid("Select a generic badge definition, not a reputation definition");
     }
