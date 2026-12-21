@@ -11,7 +11,6 @@ import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.base.controller.NostrEventController;
 import com.prosilion.superconductor.base.service.clientresponse.ClientResponse;
-import com.prosilion.superconductor.base.service.request.pubsub.BroadcastMessageEvent;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -201,14 +200,6 @@ public class AfterimageNostrEventController<T extends BaseMessage> extends TextW
 //    Relay relay = new Relay(Objects.requireNonNull(session.getUri()).toString());
 //    tMessageServiceIF.processIncoming(message, session.getId(), relay);
     nostrEventController.handleTextMessage(session, baseMessage);
-  }
-
-  /**
-   * Event-Response to client
-   */
-  @EventListener
-  public void broadcastMessageEvent(@NonNull BroadcastMessageEvent<BaseMessage> message) {
-    nostrEventController.broadcastMessageEvent(message);
   }
 
   /**
