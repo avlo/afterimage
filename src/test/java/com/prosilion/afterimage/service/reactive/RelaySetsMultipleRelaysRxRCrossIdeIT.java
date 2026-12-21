@@ -152,8 +152,6 @@ public class RelaySetsMultipleRelaysRxRCrossIdeIT extends AbstractDockerRelayCro
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_B, 1, 4);
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_C, 1, 4);
     validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_D, 1, 4);
-    
-    waitPause(true);
   }
 
   private BaseEvent createRelaysSetsEventMessage() {
