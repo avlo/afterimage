@@ -17,6 +17,7 @@ import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
 import com.prosilion.nostr.filter.tag.AddressTagFilter;
+import com.prosilion.nostr.filter.tag.ExternalIdentityTagFilter;
 import com.prosilion.nostr.filter.tag.ReferencedPublicKeyFilter;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.message.EventMessage;
@@ -309,19 +310,13 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return new Filters(
        new KindFilter(
           Kind.BADGE_AWARD_EVENT),
-//          new IdentifierTagFilter(
-//             new IdentifierTag(defnCreatorPublicKey.toHexString())),
-//       new AddressTagFilter(
-//          new AddressTag(
-//             Kind.BADGE_DEFINITION_EVENT,
-//             repDefnCreator.getPublicKey(),
-//             reputationIdentifierTag)),
-       new ReferencedPublicKeyFilter(
-          recipientPubKeyTag)
-//       ,
-//       new ExternalIdentityTagFilter(
-//          BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG)
-    );
+       new AddressTagFilter(
+          new AddressTag(
+             Kind.BADGE_DEFINITION_EVENT,
+             repDefnCreator.getPublicKey(),
+             reputationIdentifierTag)),
+       new ReferencedPublicKeyFilter(recipientPubKeyTag),
+       new ExternalIdentityTagFilter(BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG));
   }
 
   protected void submitAfterImageReqWithSubscriber(PubKeyTag recipientPubKeyTag, String url, RequestSubscriber<BaseMessage> subscriber) {

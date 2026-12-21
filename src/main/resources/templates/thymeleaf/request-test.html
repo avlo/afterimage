@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/html">
+<link rel="shortcut icon" href="/favicon.ico">
+<head>
+    <title>Nostr Request WebClient</title>
+    <link rel="stylesheet" href="/bootstrap-3.3.7.min.css"
+          integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" crossorigin="anonymous">
+    <link href="/main.css" rel="stylesheet">
+    <script src="/js/jquery-3.7.1.min.js"></script>
+    <script src="/js/register.js"></script>
+    <script src="/js/req.js"></script>
+    <script src="/js/common.js"></script>
+    <script src="/js/GenericEventRecord.js"></script>
+</head>
+<body>
+<noscript><h2 style="color: #ff0000">Enable Javascript to view this page</h2></noscript>
+<main>
+    <h1>Request WebSocket</h1>
+    <form class="form-inline center">
+        <div class="form-group">
+            <button tabindex="1" id="connect" class="btn btn-default" type="submit">Connect</button>
+            <button tabindex="1" id="disconnect" class="btn btn-default" type="submit" disabled="disabled">Disconnect</button>
+            <button tabindex="1" id="reqclose" class="btn btn-default" type="submit" disabled="disabled">Nostr Close
+                Disconnect
+            </button>
+        </div>
+    </form>
+    <hr>
+
+    <div class="tabs">
+        <input class="radiotab" name="tabs" tabindex="1" type="radio" id="tabtwo" checked="checked">
+        <label class="label" for="tabtwo">Search Filters:</label>
+        <div class="panel">
+            <div class="col-md-6">
+                <form class="form-inline">
+                    <div class="form-group">
+                        <label for="kind">Kind:</label>
+                        <input tabindex="2" type="text" value="8" id="kind" class="form-control" placeholder="">
+                    </div>
+                    <div class="form-group">
+                        <label for="pubkeytag">Recipient Pubkey: </label>
+                        <input tabindex="2" type="text" value="985a5b9ea911bb8f9d9dca82c03f776d68fdc452b774295a874423a0fa5e8879" id="pubkeytag" class="form-control" placeholder="">
+                    </div>
+                    <div class="form-group">
+                        <label for="author">Reputation Definition Author PubKey: </label>
+                        <input tabindex="2" type="text" value="a604b698a84a4117d750f69a243a1fb895c70871ce4dee10249a67a6ca70684d" id="author" class="form-control" placeholder="">
+                    </div>
+                    <div class="form-group">
+                        <label for="identifier">Reputation Definition Author PubKey: </label>
+                        <input tabindex="2" type="text" value="BADGE_DEFN_UNIT_REP" id="identifier" class="form-control" placeholder="">
+                    </div>
+                    <!--          <div class="form-group">-->
+                    <!--            <label for="idcontent">Reference Event ID: </label>-->
+                    <!--            <input tabindex="3" type="text" value="" id="idcontent" class="form-control" placeholder="">-->
+                    <!--          </div>-->
+                    <input type="hidden" id="e_tag" name="e_tag"
+                           value="494001ac0c8af2a10f60f23538e5b35d3cdacb8e1cc956fe7a16dfa5cbfc4346">
+                    <input type="hidden" id="referencedEvents" name="referencedEvents"
+                           value="111843d54a8fdab39aa45f61f19f3ff79cc19385370f6a272dda81fade0a052b">
+                    <input type="hidden" id="referencePubKeys" name="referencePubKeys"
+                           value="222843d54a8fdab39aa45f61f19f3ff79cc19385370f6a272dda81fade0a052b">
+                    <input type="hidden" id="since" name="since" value=1712006760>
+                    <input type="hidden" id="until" name="until" value=1712006761>
+                    <input type="hidden" id="limit" name="limit" value=1>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-inline">
+                                <div class="center gap">
+                                    <button id="sendrequest" class="btn btn-default" type="submit" disabled="disabled">Send Request</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <h4>Matched Events</h4>
+    <div class="row">
+        <div class="col-md-12">
+            <table id="conversation" class="table table-striped">
+                <tbody id="events"></tbody>
+            </table>
+        </div>
+    </div>
+</main>
+</body>
+</html>

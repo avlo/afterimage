@@ -88,6 +88,11 @@ public abstract class BaseTestFixtures {
 //    this.superconductorInstanceIdentity = Identity.create("fa11661b5f43c8f18f11861b4d553c47337dac9e351083b27320e311b7b324ac");
   }
 
+  public void waitPause(boolean onOff) throws InterruptedException {
+    WAIT_PAUSE_DEBUG_MODE = onOff;
+    waitPause();
+  }
+  
   public void waitPause() throws InterruptedException {
     boolean manualVal = WAIT_PAUSE_DEBUG_MODE;
     while (manualVal) {

@@ -398,7 +398,7 @@ public abstract class AfterimageBaseConfig {
 
   @Bean
   @Conditional(ReqNoAuthCondition.class)
-  ReqApiUiIF reqApiNoAuthUiIF() {
+  ReqApiNoAuthUi reqApiNoAuthUiIF() {
     return new ReqApiNoAuthUi();
   }
 }
