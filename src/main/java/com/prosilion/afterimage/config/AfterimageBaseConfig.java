@@ -22,6 +22,7 @@ import com.prosilion.superconductor.autoconfigure.base.EventKindsAuthCondition;
 import com.prosilion.superconductor.autoconfigure.base.EventKindsNoAuthCondition;
 import com.prosilion.superconductor.autoconfigure.base.service.event.CacheFormulaEventService;
 import com.prosilion.superconductor.autoconfigure.base.service.event.award.CacheBadgeAwardCanonicalEventService;
+import com.prosilion.superconductor.autoconfigure.base.service.event.definition.CacheBadgeDefinitionGenericEventService;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.CacheReferenceAddressTagService;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.CacheReferenceEventTagService;
 import com.prosilion.superconductor.autoconfigure.curation.calculator.ReputationCalculator;
@@ -116,11 +117,14 @@ public abstract class AfterimageBaseConfig {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull String afterimageRelayUrl,
      @NonNull @Qualifier("curatedBadgeDefinitionGenericEventKindPlugin") CuratedBadgeDefinitionGenericEventKindPlugin curatedBadgeDefinitionGenericEventKindPlugin,
+     @NonNull CacheBadgeDefinitionGenericEventService cacheBadgeDefinitionGenericEventService,
+     @NonNull CacheCuratedBadgeDefinitionGenericEventService cacheCuratedBadgeDefinitionGenericEventService,
      @NonNull EventPlugin eventPlugin) {
     CurationBadgeDefinitionGenericEventKindPlugin curationBadgeDefinitionGenericEventKindPlugin = new CurationBadgeDefinitionGenericEventKindPlugin(
        afterimageInstanceIdentity,
        afterimageRelayUrl,
-       new BadgeDefinitionGenericEventKindPlugin(eventPlugin),
+       new BadgeDefinitionGenericEventKindPlugin(cacheBadgeDefinitionGenericEventService, eventPlugin),
+       cacheCuratedBadgeDefinitionGenericEventService,
        curatedBadgeDefinitionGenericEventKindPlugin,
        true);
     return curationBadgeDefinitionGenericEventKindPlugin;

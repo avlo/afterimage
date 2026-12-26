@@ -54,6 +54,13 @@ public class UniversalVoteEventKindPlugin extends NonPublishingEventKindPlugin {
 
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingVoteEvent, @NonNull Relay fromRelay) {
+    log.info("processIncomingEvent(incomingVoteEvent)\n{}", incomingVoteEvent.createPrettyPrintJson());
+
+    if (cacheServiceIF.getEventByEventId(incomingVoteEvent.getId()).isPresent()) {
+      log.info("return already existing identical incomingVoteEvent");
+      return Optional.of(incomingVoteEvent.asGenericEventRecord());
+    }
+    
     PubKeyTag recipientPubKeyTag = incomingVoteEvent.requireFirstTag(PubKeyTag.class);
     return recipientUpdateLock.withRecipient(recipientPubKeyTag.getPublicKey(),
        () -> processVoteLocked(incomingVoteEvent, fromRelay, recipientPubKeyTag));

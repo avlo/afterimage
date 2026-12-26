@@ -12,6 +12,7 @@ import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.PubKeyTag;
+import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeSetsEventServiceIF;
@@ -52,6 +53,17 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
   @Override
   public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingBadgeSetsEvent, @NonNull Relay fromRelay) {
     log.info("processing incoming badgeSetsEvent\n{}", incomingBadgeSetsEvent.createPrettyPrintJson());
+
+    Optional<RelayTag> eventRelayTag = incomingBadgeSetsEvent.findFirstTag(RelayTag.class);
+    log.debug("processing incoming BadgeDefinitionGenericEvent using event RelayTag url [{}]",
+       eventRelayTag.map(RelayTag::getRelay).map(Relay::getUrl).orElse("NULL"));
+
+    Relay guaranteedSourceRelay = eventRelayTag.map(RelayTag::getRelay).orElse(fromRelay);
+    
+    if (cacheBadgeSetsEventServiceIF.getEvent(incomingBadgeSetsEvent.getId(), guaranteedSourceRelay).isPresent()) {
+      log.info("return already existing identical incomingBadgeSetsEvent");
+      return Optional.of(incomingBadgeSetsEvent.asGenericEventRecord());
+    }
 
     Optional<BadgeSetsEvent> current = 
        cacheBadgeSetsEventServiceIF.getBy(
