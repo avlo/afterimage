@@ -153,7 +153,6 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
 //  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
-    System.out.println("createRelaysSetsEventMessage...");
     waitPause();
 
     soutX();
@@ -163,6 +162,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
     soutY();
     waitPauseExtended();
 
+//    waitPause(true);
     expectedResult();
   }
 
