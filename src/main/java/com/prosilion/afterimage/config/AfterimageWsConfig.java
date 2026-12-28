@@ -10,4 +10,4 @@ import org.springframework.context.annotation.PropertySource;
     name = "server.ssl.enabled",
     havingValue = "false",
     matchIfMissing = true)
-public class AfterimageWsConfig extends AfterimageBaseConfig {}
+public class AfterimageWsConfig extends AfterimagePluginConfig {}

@@ -1,5 +1,9 @@
-package com.prosilion.afterimage.service.event.plugin.sc;
+package com.prosilion.afterimage.plugin.sc;
 
+import com.prosilion.afterimage.plugin.kind.type.BadgeAwardReputationEventKindTypePlugin;
+import com.prosilion.afterimage.service.CacheBadgeDefinitionReputationEventServiceIF;
+import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
+import com.prosilion.afterimage.service.CacheFollowSetsEventServiceIF;
 import com.prosilion.afterimage.service.RecipientUpdateLock;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
@@ -16,9 +20,6 @@ import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.nostr.user.PublicKey;
-import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeDefinitionReputationEventServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.CacheBadgeSetsEventServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.CacheFollowSetsEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.definition.CacheCuratedBadgeDefinitionGenericEventService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;

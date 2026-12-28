@@ -367,7 +367,7 @@ public abstract class AbstractWithoutRelayTagIT extends BaseTestFixtures {
   protected FormulaEvent createPlusOneFormulaEvent() {
     return new FormulaEvent(
        formulaCreator,
-       formulaUpvoteIdentifierTag,
+       formulaPlusOneIdentifierTag,
        EventAttributesMap.getFirstByIdentifierTag(
           this.badgeDefinitionGenericEventList, upvoteIdentifierTag),
        PLUS_ONE_FORMULA,
@@ -377,7 +377,7 @@ public abstract class AbstractWithoutRelayTagIT extends BaseTestFixtures {
   protected FormulaEvent createMinusOneFormulaEvent() {
     return new FormulaEvent(
        formulaCreator,
-       formulaDownvoteIdentifierTag,
+       formulaMinusOneIdentifierTag,
        EventAttributesMap.getFirstByIdentifierTag(
           this.badgeDefinitionGenericEventList, downvoteIdentifierTag),
        MINUS_ONE_FORMULA,

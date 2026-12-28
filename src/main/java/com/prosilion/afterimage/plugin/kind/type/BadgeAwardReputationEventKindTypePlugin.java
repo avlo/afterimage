@@ -1,5 +1,7 @@
-package com.prosilion.afterimage.service.event.plugin.sc;
+package com.prosilion.afterimage.plugin.kind.type;
 
+import com.prosilion.afterimage.service.CacheFollowSetsEventServiceIF;
+import com.prosilion.afterimage.service.ReputationCalculationServiceIF;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.event.FollowSetsEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
@@ -10,8 +12,6 @@ import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.user.Identity;
-import com.prosilion.superconductor.autoconfigure.curation.service.CacheFollowSetsEventServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.ReputationCalculationServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.EventKindTypePluginIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.PublishingEventKindTypePlugin;
@@ -25,28 +25,28 @@ import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPU
 
 public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKindTypePlugin {
   private final Relay localRelay;
-  private final Identity superconductorInstanceIdentity;
+  private final Identity afterimageInstanceIdentity;
   private final CacheFollowSetsEventServiceIF cacheFollowSetsEventServiceIF;
   private final ReputationCalculationServiceIF reputationCalculationServiceIF;
   private final DeleteEventServiceIF deleteEventServiceIF;
 
   public BadgeAwardReputationEventKindTypePlugin(
-     @NonNull String superconductorRelayUrl,
-     @NonNull Identity superconductorInstanceIdentity,
+     @NonNull String afterimageRelayUrl,
+     @NonNull Identity afterimageInstanceIdentity,
      @NonNull NotifierService notifierService,
      @NonNull EventKindTypePluginIF eventKindTypePlugin,
      @NonNull ReputationCalculationServiceIF reputationCalculationServiceIF,
      @NonNull CacheFollowSetsEventServiceIF cacheFollowSetsEventServiceIF,
      @NonNull DeleteEventServiceIF deleteEventServiceIF) {
     super(notifierService, eventKindTypePlugin);
-    this.localRelay = new Relay(superconductorRelayUrl);
-    this.superconductorInstanceIdentity = superconductorInstanceIdentity;
+    this.localRelay = new Relay(afterimageRelayUrl);
+    this.afterimageInstanceIdentity = afterimageInstanceIdentity;
     this.reputationCalculationServiceIF = reputationCalculationServiceIF;
     this.cacheFollowSetsEventServiceIF = cacheFollowSetsEventServiceIF;
     this.deleteEventServiceIF = deleteEventServiceIF;
   }
 
-  void scoreAddedVotes(
+  public void scoreAddedVotes(
      FollowSetsEvent followSets,
      Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge,
      Relay fromRelay) {
@@ -64,7 +64,7 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
       BadgeAwardReputationEvent replacement = previousScores.stream()
          .max(Comparator.comparing(BadgeAwardReputationEvent::getCreatedAt))
          .orElseGet(() -> new BadgeAwardReputationEvent(
-            superconductorInstanceIdentity, followSets.getAwardRecipientPublicKey(),
+            afterimageInstanceIdentity, followSets.getAwardRecipientPublicKey(),
             BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG, definition, BigDecimal.ZERO, localRelay));
 
       // The calculator applies each matching formula only once per call.

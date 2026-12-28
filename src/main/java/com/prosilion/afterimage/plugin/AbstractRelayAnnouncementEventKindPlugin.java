@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.service.event.plugin;
+package com.prosilion.afterimage.plugin;
 
 import com.prosilion.afterimage.InvalidKindException;
 import com.prosilion.afterimage.service.MutedRelaysService;

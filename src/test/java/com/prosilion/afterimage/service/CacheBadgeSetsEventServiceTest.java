@@ -1,0 +1,210 @@
+package com.prosilion.afterimage.service;
+
+import com.prosilion.afterimage.CacheServiceTestFixture;
+import com.prosilion.afterimage.service.event.CacheBadgeSetsEventService;
+import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
+import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
+import com.prosilion.nostr.event.FormulaEvent;
+import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
+import com.prosilion.nostr.event.curated.BadgeSetsEvent;
+import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
+import com.prosilion.nostr.event.curated.CuratedFormulaEvent;
+import com.prosilion.nostr.tag.AddressTag;
+import com.prosilion.nostr.tag.EventTag;
+import com.prosilion.nostr.tag.IdentifierTag;
+import com.prosilion.nostr.tag.PubKeyTag;
+import com.prosilion.nostr.tag.ReferenceTag;
+import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedBadgeAwardCanonicalEventServiceIF;
+import com.prosilion.superconductor.base.cache.tag.CacheKindAddressTagServiceIF;
+import com.prosilion.superconductor.base.cache.tag.CacheReferenceAddressTagServiceIF;
+import java.util.List;
+import java.util.Optional;
+import lombok.SneakyThrows;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.Mockito;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import static com.prosilion.superconductor.base.service.event.plugin.kind.type.SuperconductorKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
+
+@ExtendWith(MockitoExtension.class)
+public class CacheBadgeSetsEventServiceTest extends CacheServiceTestFixture<BadgeSetsEvent> {
+  @Mock
+  CacheKindAddressTagServiceIF cacheKindAddressTagServiceIF;
+  @Mock
+  CacheBadgeDefinitionReputationEventServiceIF cacheBadgeDefinitionReputationEventServiceIF;
+  @Mock
+  CacheReferenceAddressTagServiceIF cacheReferenceAddressTagServiceIF;
+  @Mock
+  CacheCuratedBadgeAwardCanonicalEventServiceIF cacheCuratedBadgeAwardCanonicalEventServiceIF;
+
+  BadgeDefinitionReputationEvent badgeDefinitionReputationEvent;
+  CuratedBadgeAwardCanonicalEvent curatedBadgeAwardEvent;
+
+  @Test
+  void testConstructorRejectsNullDependencies() {
+    assertThrows(NullPointerException.class, () -> new CacheBadgeSetsEventService(
+       afterimageInstanceIdentity,
+       relay.getUrl(),
+       null,
+       cacheKindAddressTagServiceIF,
+       cacheReferenceAddressTagServiceIF,
+       cacheBadgeDefinitionReputationEventServiceIF,
+       cacheCuratedBadgeAwardCanonicalEventServiceIF));
+    assertThrows(NullPointerException.class, () -> new CacheBadgeSetsEventService(
+       afterimageInstanceIdentity,
+       relay.getUrl(),
+       cacheServiceIF,
+       null,
+       cacheReferenceAddressTagServiceIF,
+       cacheBadgeDefinitionReputationEventServiceIF,
+       cacheCuratedBadgeAwardCanonicalEventServiceIF));
+    assertThrows(NullPointerException.class, () -> new CacheBadgeSetsEventService(
+       afterimageInstanceIdentity,
+       relay.getUrl(),
+       cacheServiceIF,
+       cacheKindAddressTagServiceIF,
+       null,
+       cacheBadgeDefinitionReputationEventServiceIF,
+       cacheCuratedBadgeAwardCanonicalEventServiceIF));
+    assertThrows(NullPointerException.class, () -> new CacheBadgeSetsEventService(
+       afterimageInstanceIdentity,
+       relay.getUrl(),
+       cacheServiceIF,
+       cacheKindAddressTagServiceIF,
+       cacheReferenceAddressTagServiceIF,
+       null,
+       cacheCuratedBadgeAwardCanonicalEventServiceIF));
+    assertThrows(NullPointerException.class, () -> new CacheBadgeSetsEventService(
+       afterimageInstanceIdentity,
+       relay.getUrl(),
+       cacheServiceIF,
+       cacheKindAddressTagServiceIF,
+       cacheReferenceAddressTagServiceIF,
+       cacheBadgeDefinitionReputationEventServiceIF,
+       null));
+  }
+
+  @Test
+  void testMaterializeRejectsNullEvent() {
+    assertThrows(NullPointerException.class, () -> createService().materialize(null));
+  }
+
+  @Test
+  void testGetEventRejectsNullParameters() {
+    CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
+
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getEvent(null, relay));
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getEvent(eventId, null));
+  }
+
+  @Test
+  void testGetByDirectRejectsNullAddressTag() {
+    assertThrows(NullPointerException.class, () -> createService().getByDirect(null));
+  }
+
+  @Test
+  void testGetByPubKeyTagAndAddressTagRejectsNullParameters() {
+    CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
+    AddressTag addressTag = badgeDefinitionReputationEvent.asAddressableEventAddressTag();
+    PubKeyTag pubKeyTag = new PubKeyTag(event.getPublicKey());
+
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getBy(null, addressTag));
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getBy(pubKeyTag, (AddressTag) null));
+  }
+
+  @Test
+  void testGetByPubKeyTagRejectsNullPubKeyTag() {
+    assertThrows(NullPointerException.class, () -> createService().getBy(null));
+  }
+
+  @Test
+  void testGetByPubKeyTagAndEventTagRejectsNullParameters() {
+    CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
+    PubKeyTag pubKeyTag = new PubKeyTag(event.getPublicKey());
+    EventTag eventTag = event.getTypeSpecificTags(EventTag.class).getFirst();
+
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getBy(null, eventTag));
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getBy(pubKeyTag, (EventTag) null));
+  }
+
+  @Test
+  void testGetByPubKeyTagAndIdentifierTagRejectsNullParameters() {
+    CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
+    PubKeyTag pubKeyTag = new PubKeyTag(event.getPublicKey());
+    IdentifierTag identifierTag = new IdentifierTag("identifier");
+
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getBy(null, identifierTag));
+    assertThrows(NullPointerException.class, () -> cacheBadgeSetsEventService.getBy(pubKeyTag, (IdentifierTag) null));
+  }
+
+  @Test
+  void testGetEventByEventId() {
+    CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
+    Optional<BadgeSetsEvent> actual = cacheBadgeSetsEventService.getEvent(eventId, relay);
+    assertTrue(actual.isEmpty());
+  }
+
+  @Test
+  void testGetByPubKeyTagAndIdentifierTagReturnsEmptyOptional() {
+    PubKeyTag pubKeyTag = new PubKeyTag(event.getPublicKey());
+    IdentifierTag identifierTag = new IdentifierTag("missing");
+    doReturn(List.of())
+       .when(cacheServiceIF)
+       .getEventsByKindAndPubKeyTagAndIdentifierTag(event.getKind(), pubKeyTag, identifierTag);
+    CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
+
+    Optional<BadgeSetsEvent> actual = cacheBadgeSetsEventService.getBy(pubKeyTag, identifierTag);
+
+    assertEquals(Optional.empty(), actual);
+    verify(cacheServiceIF, Mockito.times(1)).getEventsByKindAndPubKeyTagAndIdentifierTag(
+       event.getKind(), pubKeyTag, identifierTag);
+  }
+
+  @SneakyThrows
+  @Override
+  protected BadgeSetsEvent createEvent() {
+    BadgeDefinitionGenericEvent badgeDefinitionEvent = new BadgeDefinitionGenericEvent(
+       upvoteAndOrDownvoteDefnCreator, upvoteIdentifierTag, relay);
+
+    CuratedFormulaEvent formulaEvent = new CuratedFormulaEvent(aImgIdentity,
+       new FormulaEvent(formulaCreator, formulaPlusOneIdentifierTag, badgeDefinitionEvent, "+1", relay),
+       new ReferenceTag(relay.getUrl()),
+       relay);
+
+    this.badgeDefinitionReputationEvent = new BadgeDefinitionReputationEvent(
+       aImgIdentity,
+       repDefnCreator.getPublicKey(),
+       reputationIdentifierTag,
+       BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG,
+       relay,
+       formulaEvent);
+    BadgeAwardCanonicalEvent badgeAwardEvent = new BadgeAwardCanonicalEvent(
+       submitter, recipient.getPublicKey(), badgeDefinitionEvent, relay);
+    this.curatedBadgeAwardEvent = new CuratedBadgeAwardCanonicalEvent(
+       aImgIdentity,
+       badgeAwardEvent,
+       new ReferenceTag(relay.getUrl()),
+       new ReferenceTag(relay.getUrl()),
+       relay);
+    return new BadgeSetsEvent(
+       aImgIdentity, badgeDefinitionReputationEvent, curatedBadgeAwardEvent, relay);
+  }
+
+  private CacheBadgeSetsEventService createService() {
+    return new CacheBadgeSetsEventService(
+       afterimageInstanceIdentity,
+       relay.getUrl(),
+       cacheServiceIF,
+       cacheKindAddressTagServiceIF,
+       cacheReferenceAddressTagServiceIF,
+       cacheBadgeDefinitionReputationEventServiceIF,
+       cacheCuratedBadgeAwardCanonicalEventServiceIF);
+  }
+}

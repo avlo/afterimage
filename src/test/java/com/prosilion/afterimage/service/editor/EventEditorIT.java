@@ -11,10 +11,7 @@ import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
-import com.prosilion.nostr.filter.event.AuthorFilter;
 import com.prosilion.nostr.filter.event.KindFilter;
-import com.prosilion.nostr.filter.tag.ExternalIdentityTagFilter;
-import com.prosilion.nostr.filter.tag.IdentifierTagFilter;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.PubKeyTag;
@@ -44,7 +41,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -125,7 +121,7 @@ class EventEditorIT extends AbstractEventEditorIT {
 
     Map<String, Object> draftFormulaEventUpvote = Map.of(
        "pubkey", formulaCreator.getPublicKey().toHexString(),
-       "identifier", formulaUpvoteIdentifierTag.getUuid(),
+       "identifier", formulaPlusOneIdentifierTag.getUuid(),
        "formula", PLUS_ONE_FORMULA,
        "badge", Map.of(
           "id", badgeDefinitionUpvoteEvent.getId(),
@@ -155,7 +151,7 @@ class EventEditorIT extends AbstractEventEditorIT {
 
     JsonNode prepareReputationDefinition = postJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions/prepare", reputationDraft);
     ObjectNode signedReputationDefinition = sign((ObjectNode) prepareReputationDefinition, repDefnCreator);
-    
+
     JsonNode definition = postJson(aimgHttpClient, HTTP_AIMG, "reputation-definitions",
        Map.of(
           "draft", reputationDraft,

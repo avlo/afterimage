@@ -1,5 +1,8 @@
-package com.prosilion.afterimage.service.event.plugin.sc;
+package com.prosilion.afterimage.plugin.sc;
 
+import com.prosilion.afterimage.plugin.kind.type.BadgeAwardReputationEventKindTypePlugin;
+import com.prosilion.afterimage.service.CacheFollowSetsEventServiceIF;
+import com.prosilion.afterimage.service.ReputationCalculationServiceIF;
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.FollowSetsEvent;
@@ -13,8 +16,6 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.user.Identity;
-import com.prosilion.superconductor.autoconfigure.curation.service.CacheFollowSetsEventServiceIF;
-import com.prosilion.superconductor.autoconfigure.curation.service.ReputationCalculationServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.EventKindTypePluginIF;
 import com.prosilion.superconductor.base.service.request.subscriber.NotifierService;
