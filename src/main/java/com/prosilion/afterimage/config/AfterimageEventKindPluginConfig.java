@@ -4,16 +4,24 @@ import com.prosilion.afterimage.service.request.ReqKindService;
 import com.prosilion.afterimage.service.request.plugin.ReqKindPlugin;
 import com.prosilion.afterimage.service.request.plugin.ReqKindPluginIF;
 import com.prosilion.nostr.enums.Kind;
+import com.prosilion.nostr.event.BaseEvent;
+import com.prosilion.nostr.event.EventIF;
+import com.prosilion.superconductor.base.cache.CacheServiceIF;
+import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.StandardEventKindPlugin;
-import java.util.Arrays;
-import java.util.List;
-import java.util.Map;
-import java.util.ResourceBundle;
-import java.util.stream.Collectors;
+import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.ResourceBundle;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Configuration
 @Slf4j
@@ -82,80 +90,16 @@ public class AfterimageEventKindPluginConfig {
 //          standardEventKindPlugins.stream()).toList());
 //  }
 
-//  @Bean
-//  EventPlugin eventPlugin(
-//     @NonNull CacheServiceIF cacheServiceIF,
-//     @NonNull @Qualifier("eventKindMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindMaterializers,
-//     @NonNull @Qualifier("eventKindTypeMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindTypeMaterializers,
-//     @NonNull @Qualifier("kindClassStringMap") Map<Kind, String> kindClassStringMap) {
-//    return new EventPlugin(
-//       cacheServiceIF,
-//       eventKindMaterializers,
-//       eventKindTypeMaterializers,
-//       kindClassStringMap);
-//  }
-
-//  @Bean("eventKindMaterializers")
-//  Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindMaterializers(
-//     @NonNull CacheFollowSetsEventService cacheFollowSetsEventService,
-//     @NonNull CacheCuratedBadgeDefinitionGenericEventService cacheCuratedBadgeDefinitionGenericEventService,
-//     @NonNull CacheBadgeSetsEventService cacheBadgeSetsEventService,
-//     @NonNull CacheCuratedFormulaEventService cacheCuratedFormulaEventService,
-//     @NonNull CacheCuratedBadgeAwardGenericEventService cacheCuratedBadgeAwardGenericEventService) {
-//    Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> kindFxnMap = new HashMap<>();
-//    kindFxnMap.put(
-//       Kind.CURATION_SETS_BADGE_AWARD_EVENT,
-//       eventIF ->
-//          cacheCuratedBadgeAwardGenericEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.CURATION_SETS_BADGE_DEFINITION_EVENT,
-//       eventIF ->
-//          cacheCuratedBadgeDefinitionGenericEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.CURATION_SETS_FORMULA_EVENT,
-//       eventIF ->
-//          cacheCuratedFormulaEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.BADGE_AWARD_EVENT,
-//       eventIF ->
-//          cacheCuratedBadgeAwardGenericEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.BADGE_DEFINITION_EVENT,
-//       eventIF ->
-//          cacheCuratedBadgeDefinitionGenericEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.FOLLOW_SETS,
-//       eventIF ->
-//          cacheFollowSetsEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.BADGE_SETS_EVENT,
-//       eventIF ->
-//          cacheBadgeSetsEventService.materialize(eventIF));
-//    return kindFxnMap;
-//  }
-
-//  @Bean("eventKindTypeMaterializers")
-//  Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindTypeMaterializers(
-//     @NonNull CacheBadgeAwardReputationEventService cacheBadgeAwardReputationEventService,
-//     @NonNull CacheBadgeDefinitionReputationEventService cacheBadgeDefinitionReputationEventService) {
-//    Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> kindFxnMap = new HashMap<>();
-//
-//    kindFxnMap.put(
-//       Kind.BADGE_AWARD_EVENT,
-//       eventIF ->
-//          cacheBadgeAwardReputationEventService.materialize(eventIF));
-//
-//    kindFxnMap.put(
-//       Kind.BADGE_DEFINITION_EVENT,
-//       eventIF ->
-//          cacheBadgeDefinitionReputationEventService.materialize(eventIF));
-//
-//    return kindFxnMap;
-//  }
+  @Bean
+  EventPlugin eventPlugin(
+     @NonNull CacheServiceIF cacheServiceIF,
+     @NonNull @Qualifier("afterimageEventKindMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> afterimageEventKindMaterializers,
+     @NonNull @Qualifier("eventKindTypeMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindTypeMaterializers,
+     @NonNull @Qualifier("kindClassStringMap") Map<Kind, String> kindClassStringMap) {
+    return new EventPlugin(
+       cacheServiceIF,
+       afterimageEventKindMaterializers,
+       eventKindTypeMaterializers,
+       kindClassStringMap);
+  }
 }

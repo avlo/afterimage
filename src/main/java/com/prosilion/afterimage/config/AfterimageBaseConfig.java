@@ -47,6 +47,7 @@ import com.prosilion.superconductor.base.service.event.plugin.kind.type.KindType
 import com.prosilion.superconductor.base.service.request.ReqServiceIF;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -212,6 +213,24 @@ public abstract class AfterimageBaseConfig {
        cacheBadgeAwardReputationEventService,
        cacheDereferenceKindAddressTagService,
        cacheBadgeSetsEventServiceIF);
+  }
+
+  @Bean("afterimageEventKindMaterializers")
+  Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> afterimageEventKindMaterializers(
+     @NonNull @Qualifier("eventKindMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindMaterializers,
+     @NonNull CacheBadgeSetsEventService cacheBadgeSetsEventService,
+     @NonNull CacheFollowSetsEventService cacheFollowSetsEventService) {
+    Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> kindFxnMap = new HashMap<>(eventKindMaterializers);
+
+    kindFxnMap.put(
+       Kind.FOLLOW_SETS,
+       cacheFollowSetsEventService::materialize);
+
+    kindFxnMap.put(
+       Kind.BADGE_SETS_EVENT,
+       cacheBadgeSetsEventService::materialize);
+
+    return kindFxnMap;
   }
 
   @Bean("eventKindTypeMaterializers")
