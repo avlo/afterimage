@@ -5,7 +5,7 @@
 
   <groupId>com.prosilion.afterimage</groupId>
   <artifactId>afterimage-nostr-reputation-relay</artifactId>
-  <version>1.4.1</version>
+  <version>1.4.2</version>
   <name>afterimage-nostr-reputation-relay</name>
   <description>AfterImage Reputation Relay</description>
   <packaging>war</packaging>
@@ -39,7 +39,7 @@
     <maven.compiler.target>${java.version}</maven.compiler.target>
     <postgresql.version>42.7.3</postgresql.version>
     <subdivisions.version>1.5.0</subdivisions.version>
-    <superconductor.version>1.19.1</superconductor.version>
+    <superconductor.version>1.19.2</superconductor.version>
     <testcontainers.version>1.21.4</testcontainers.version>
     <EvalEx.version>3.8.0</EvalEx.version>
   </properties>
