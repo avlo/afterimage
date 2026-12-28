@@ -1,6 +1,5 @@
-package com.prosilion.afterimage.service;
+package com.prosilion.afterimage.supplier;
 
-import com.prosilion.afterimage.supplier.AbstractBaseBadgeAwardReputationEventMessageListIT;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;

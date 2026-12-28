@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.service;
+package com.prosilion.afterimage.supplier;
 
 import com.prosilion.afterimage.config.ScOneAimgSameRelayTestConfig;
 import com.prosilion.nostr.NostrException;

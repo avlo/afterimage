@@ -41,6 +41,7 @@ import org.apache.commons.lang3.StringUtils;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.springframework.test.annotation.DirtiesContext;
 
 import java.util.Collection;
 import java.util.List;
@@ -50,6 +51,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 @Slf4j
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   protected final List<EventAttributesMap<FormulaEvent>> formulaEventList;
   protected List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList;
