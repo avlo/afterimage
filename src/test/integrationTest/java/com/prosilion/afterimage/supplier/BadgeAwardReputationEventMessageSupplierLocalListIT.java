@@ -18,7 +18,9 @@ import org.springframework.test.context.TestPropertySource;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-   "superconductor.event.curation.active=true"
+   "superconductor.event.curation.active=true",
+   "afterimage.relay.url=ws://127.0.0.1:${server.port}",
+   "superconductor.relay.url=${afterimage.relay.url}"
 })
 public class BadgeAwardReputationEventMessageSupplierLocalListIT extends AbstractBadgeAwardReputationEventMessageSupplierLocalListIT {
 

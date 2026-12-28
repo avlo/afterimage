@@ -103,41 +103,49 @@ dependencies {
 tasks.named('test') {
     systemProperty("spring.profiles.active", "test")
     useJUnitPlatform()
-}
-
-test {
-    filter {
-        excludeTestsMatching("*IT");
-    }
     testLogging {
         showStandardStreams = true
     }
 }
 
-tasks.register('integrationTest', Test) {
-    description = 'integration tests.'
-    group = 'verification'
-    systemProperty("spring.profiles.active", "test")
-    useJUnitPlatform()
-    filter {
-        excludeTestsMatching("*Test");
-        includeTestsMatching("*IT");
+def registerIntegrationSuite = { String suiteName, String taskDescription ->
+    def suite = sourceSets.create(suiteName) {
+        java.setSrcDirs(["src/test/${suiteName}/java"])
+        resources.setSrcDirs(["src/test/${suiteName}/resources"])
+        compileClasspath += sourceSets.main.output + sourceSets.test.output.classesDirs
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+    configurations.named(suite.implementationConfigurationName) {
+        extendsFrom configurations.testImplementation
+    }
+    configurations.named(suite.compileOnlyConfigurationName) {
+        extendsFrom configurations.testCompileOnly
+    }
+    configurations.named(suite.runtimeOnlyConfigurationName) {
+        extendsFrom configurations.testRuntimeOnly
+    }
+
+    tasks.register(suiteName, Test) {
+        group = 'verification'
+        description = taskDescription
+
+        testClassesDirs = suite.output.classesDirs
+        classpath = suite.runtimeClasspath
+        systemProperty('spring.profiles.active', 'test')
+        useJUnitPlatform()
+
+        testLogging {
+            showStandardStreams = true
+        }
     }
 }
 
-integrationTest {
-    retry {
-//        maxRetries = 3
-//        maxFailures = 3
-//        failOnPassedAfterRetry = false
-    }
-    testLogging {
-        showStandardStreams = true
-    }
-//    setTimeout(Duration.ofSeconds(6000))
-}
+def integrationTest = registerIntegrationSuite('integrationTest', 'Runs the default integration suite.')
+registerIntegrationSuite('integrationTestListed', 'Runs the opt-in integration suite.')
 
-check.dependsOn integrationTest
+tasks.named('check') {
+    dependsOn integrationTest
+}
 
 tasks.bootJar {
     enabled = false

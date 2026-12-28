@@ -43,7 +43,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("test")
 @TestPropertySource(properties = {
-   "superconductor.event.curation.active=true"
+   "superconductor.event.curation.active=true",
+   "afterimage.relay.url=ws://127.0.0.1:${server.port}",
+   "superconductor.relay.url=${afterimage.relay.url}"
 })
 public class FollowSetsEventServiceIT extends BaseIntegrationTestDirtiesContextFixtures {
   private final BadgeDefinitionReputationEvent badgeDefinitionReputationEventPlusOneFormula;

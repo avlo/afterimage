@@ -53,6 +53,15 @@
 
 ### JUnit / SpringBootTest AfterImage
 
+| Gradle command | Test source directory |
+| --- | --- |
+| `./gradlew test` | `src/test/java` (unit tests and shared fixtures) |
+| `./gradlew integrationTest` | `src/test/integrationTest/java` (default integration suite) |
+| `./gradlew integrationTestListed` | `src/test/integrationTestListed/java` (opt-in integration suite) |
+
+Put new tests in the source directory for their suite; no Gradle changes are needed.
+`./gradlew check` runs unit tests and the default integration suite.
+
 AfterImage integration tests require an active nostr-relay connection (configurable via [appication-test.properties](src/test/resources/application-test.properties) file) with the following two (2) requirements:
 
 1 / 2 : [ NIP-58 Badge Definition Event(s)](https://github.com/nostr-protocol/nips/blob/master/58.md#badge-definition-event) exist, as follows
@@ -124,7 +133,7 @@ AfterImage integration tests require an active nostr-relay connection (configura
 </details>
 
 ###### _see [SuperConductor nostr-relay](https://github.com/avlo/superconductor) for a compatible relay / reference implementation._
-###### _see [AfterimageReqThenSuperconductorEventIT](src/test/java/com/prosilion/afterimage/service/reactive/AfterimageReqThenSuperconductorEventIT.java) for  integration test examples containing implementation details / code samples._
+###### _see [AfterimageReqThenMultipleSuperconductorEventIT](src/test/integrationTestListed/java/com/prosilion/afterimage/service/reactive/AfterimageReqThenMultipleSuperconductorEventIT.java) for an integration test example._
 
 ----
 
