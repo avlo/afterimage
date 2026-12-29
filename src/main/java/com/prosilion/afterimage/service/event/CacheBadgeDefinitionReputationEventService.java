@@ -2,9 +2,8 @@ package com.prosilion.afterimage.service.event;
 
 import com.prosilion.afterimage.service.CacheBadgeDefinitionReputationEventServiceIF;
 import com.prosilion.nostr.NostrException;
-import com.prosilion.nostr.event.AddressableEvent;
+import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;
-import com.prosilion.nostr.event.FormulaEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
 import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
@@ -25,6 +24,7 @@ import com.prosilion.superconductor.base.cache.tag.CacheReferenceEventTagService
 import com.prosilion.superconductor.base.service.event.CacheFormulaEventServiceIF;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -61,30 +61,31 @@ public class CacheBadgeDefinitionReputationEventService extends CacheBadgeDefini
   }
 
   @Override
-  public List<BadgeDefinitionReputationEvent> findByMatching(CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent) {
-    Optional<CuratedBadgeDefinitionGenericEvent> curatedBadgeDefinitionGenericEventOpt = cacheCuratedBadgeDefinitionGenericEventServiceIF.getEvent(
-       curatedBadgeAwardCanonicalEvent.getIdentifierTag().getUuid(),
-       curatedBadgeAwardCanonicalEvent.requireFirstTag(RelayTag.class).getRelay());
-
-    List<FormulaEvent> formulaEventList = curatedBadgeDefinitionGenericEventOpt.stream()
-       .map(CuratedBadgeDefinitionGenericEvent::getBadgeDefinitionGenericEvent)
-       .map(BadgeDefinitionGenericEvent::asAddressableEventAddressTag)
-       .map(cacheFormulaEventServiceIF::getByDirect)
-       .flatMap(Optional::stream).toList();
-
-    List<IdentifierTag> identifierTagList = formulaEventList.stream().map(formulaEvent ->
-       CuratedFormulaEvent.hashedAddressTagIdentifierTag(
-          formulaEvent.getAddressTag(), formulaEvent.getIdentifierTag())).toList();
-
-    Optional<CuratedFormulaEvent> curatedFormulaEvent = formulaEventList.stream()
-       .map(AddressableEvent::asAddressableEventAddressTag)
-       .map(cacheCuratedFormulaEventServiceIF::getByDirect)
-       .flatMap(Optional::stream)
-       .filter(event ->
-          identifierTagList.contains(event.getIdentifierTag())).findFirst();
-
-    return curatedFormulaEvent.map(AddressableEvent::asAddressableEventAddressTag)
-       .map(this::getByDirect).stream().flatMap(Optional::stream).toList();
+  public List<BadgeDefinitionReputationEvent> findByMatching(CuratedBadgeAwardCanonicalEvent vote) {
+    return List.copyOf(
+       cacheCuratedBadgeDefinitionGenericEventServiceIF
+          .getEvent(vote.getIdentifierTag().getUuid(), vote.requireFirstTag(RelayTag.class).getRelay())
+          .stream()
+          .map(CuratedBadgeDefinitionGenericEvent::getBadgeDefinitionGenericEvent)
+          .map(BadgeDefinitionGenericEvent::asAddressableEventAddressTag)
+          .flatMap(badgeAddress -> cacheFormulaEventServiceIF.materializeList(
+             cacheKindAddressTagServiceIF.getByDirect(Kind.ARBITRARY_CUSTOM_APP_DATA, badgeAddress)))
+          .flatMap(formula -> cacheCuratedFormulaEventServiceIF
+             .getByDirect(formula.asAddressableEventAddressTag())
+             .filter(curated -> curated.getIdentifierTag().equals(
+                CuratedFormulaEvent.hashedAddressTagIdentifierTag(
+                   formula.getAddressTag(), formula.getIdentifierTag())))
+             .stream())
+          .map(CuratedFormulaEvent::asAddressableEventAddressTag)
+          .flatMap(formulaAddress ->
+             cacheKindAddressTagServiceIF.getByDirect(getKind(), formulaAddress).stream())
+          .filter(this::supports)
+          .flatMap(record -> materialize(record).stream())
+          .collect(Collectors.toMap(
+             BadgeDefinitionReputationEvent::asAddressableEventAddressTag,
+             Function.identity(),
+             (first, duplicate) -> first,
+             LinkedHashMap::new)).values());
   }
 
   @Override

@@ -58,6 +58,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
@@ -130,27 +131,14 @@ public class PlusTenIT extends AbstractDockerRelayIT {
   }
 
   @Test
-  void testFollowSetsEvent() {
-    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A_Ten = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(
-       new PubKeyTag(recipient.getPublicKey()),
-       whichRepDefnCreatorPublicKey().getPublicKey(),
-       reputationTenIdentifierTag,
-       afterimageRelayUrlTwo,
-       aImg_2_EventSubscriber_A_Ten);
+  void testFollowSetsEventScoresBothReputationDefinitions() throws InterruptedException {
+    waitPause(true);
+    assertAll(
+       () -> assertReputationAward(
+          repDefnCreator.getPublicKey(), reputationIdentifierTag, BASE_AIMG),
+       () -> assertReputationAward(
+          whichRepDefnCreatorPublicKey().getPublicKey(), reputationTenIdentifierTag, BASE_AIMG_TEN));
 
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A_Ten, 1, BASE_AIMG_TEN);
-
-    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(
-       new PubKeyTag(recipient.getPublicKey()),
-       repDefnCreator.getPublicKey(),
-       reputationIdentifierTag,
-       afterimageRelayUrlTwo,
-       aImg_2_EventSubscriber_A);
-
-    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_A, 1, BASE_AIMG_TEN);
-    
 //    submitRelayEvent(
 //       createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
 //       afterimageRelayUrlTwo);
@@ -190,6 +178,18 @@ public class PlusTenIT extends AbstractDockerRelayIT {
 //
 ////    waitPause(true);
 //    expectedResult();
+  }
+
+  private void assertReputationAward(PublicKey creator, IdentifierTag identifier, int expectedScore) {
+    RequestSubscriber<BaseMessage> subscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
+    submitAfterImageReqWithSubscriber(
+       new PubKeyTag(recipient.getPublicKey()), creator, identifier, afterimageRelayUrlTwo, subscriber);
+
+    List<String> scores = getEventIFs(subscriber.getItems()).stream().map(EventIF::getContent).toList();
+    assertEquals(
+       List.of(String.valueOf(expectedScore)),
+       scores,
+       identifier.getUuid());
   }
 
   public Identity whichRepDefnCreatorPublicKey() {
