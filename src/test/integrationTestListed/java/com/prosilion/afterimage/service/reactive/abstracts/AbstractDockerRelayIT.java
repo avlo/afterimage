@@ -63,14 +63,14 @@ public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
   }
 
   @Override
-  protected BadgeDefinitionReputationEvent createBadgeDefinitionReputationEvent() {
-    return new BadgeDefinitionReputationEvent(
+  protected List<BadgeDefinitionReputationEvent> createBadgeDefinitionReputationEvents(String afterimageRelayUrl) {
+    return List.of(new BadgeDefinitionReputationEvent(
        repDefnCreator,
        afterimageInstanceIdentity.getPublicKey(),
        reputationIdentifierTag,
        AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG,
-       AFTERIMAGE_TWO_RELAY,
-       EventAttributesMap.asEventList(this.dbCuratedFormulaEventList));
+       new Relay(afterimageRelayUrl),
+       EventAttributesMap.asEventList(this.dbCuratedFormulaEventList)));
   }
 
   protected List<EventAttributesMap<BadgeDefinitionGenericEvent>> createBadgeDefinitionGenericEventList() {
@@ -82,23 +82,24 @@ public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
        ));
   }
 
-  protected FormulaEvent createPlusOneFormulaEvent() {
+  @Override
+  protected FormulaEvent createPlusOneFormulaEvent(Relay superconductorRelay) {
     return new FormulaEvent(
        formulaCreator,
        formulaPlusOneIdentifierTag,
        EventAttributesMap.getFirstByIdentifierTag(
           this.badgeDefinitionGenericEventList, upvoteIdentifierTag),
        PLUS_ONE_FORMULA,
-       SUPERCONDUCTOR_DOCKER_RELAY);
+       superconductorRelay);
   }
 
-  protected FormulaEvent createMinusOneFormulaEvent() {
+  protected FormulaEvent createMinusOneFormulaEvent(Relay superconductorRelay) {
     return new FormulaEvent(
        formulaCreator,
        formulaMinusOneIdentifierTag,
        EventAttributesMap.getFirstByIdentifierTag(
           this.badgeDefinitionGenericEventList, downvoteIdentifierTag),
        MINUS_ONE_FORMULA,
-       SUPERCONDUCTOR_DOCKER_RELAY);
+       superconductorRelay);
   }
 }

@@ -300,16 +300,6 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
        new Relay(getAwardEventRelay().getUrl()));
   }
 
-  protected FormulaEvent createPlusTenFormulaEvent() {
-    return new FormulaEvent(
-       formulaCreatorDifferent,
-       formulaUpvoteIdentifierTagDifferent,
-       EventAttributesMap.getFirstByIdentifierTag(
-          this.badgeDefinitionGenericEventList, upvoteIdentifierTagDifferent),
-       PLUS_TEN_FORMULA,
-       new Relay(getDefinitionEventRelayUrl()));
-  }
-
   protected List<EventIF> submitEventThenReqFilterValidation(BaseEvent event, String url, Filters filters) {
 //  submit first Event to superconductor
     submitRelayEventWithDuration_backup(event, url);

@@ -93,9 +93,8 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
     setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrlTwo);
     setupFormulaEvents(formulaEventList, afterimageRelayUrlLocal);
 
-    submitRelayEvent_WithDuration(
-       createBadgeDefinitionReputationEvent(),
-       afterimageRelayUrlLocal);
+    createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo).forEach(event ->
+       submitRelayEvent_WithDuration(event, afterimageRelayUrlLocal));
     waitPause();
 
 //  at this point, aImg2 is aware of sc1
@@ -153,7 +152,7 @@ public class RelaySetsTwoScOneThenRelaySetsThreeIT extends AbstractDockerRelayIT
 //  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
     submitRelayEvent_WithDuration(
        createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
-    waitPause();
+//    waitPause(true);
 
     soutX();
 //    waitPause();

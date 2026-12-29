@@ -106,6 +106,18 @@ class EventEditorIT extends AbstractEventEditorIT {
   }
 
   @Test
+  void requestPageServesReputationFormAndScript() throws Exception {
+    HttpResponse<String> rendered = get(aimgHttpClient, HTTP_AIMG, "/request-test.html");
+    assertEquals(200, rendered.statusCode(), rendered.body());
+    assertTrue(rendered.body().contains("id=\"identifier\""), rendered.body());
+    assertTrue(rendered.body().contains("src=\"/js/afterimage/req.js\""), rendered.body());
+
+    HttpResponse<String> script = get(aimgHttpClient, HTTP_AIMG, "/js/afterimage/req.js");
+    assertEquals(200, script.statusCode(), script.body());
+    assertTrue(script.body().contains("$(\"#identifier\").val()"), script.body());
+  }
+
+  @Test
   void browserSignedWorkflowIsRetrievableAndScoresALocalVote() throws Exception {
     for (String page : List.of("formula-event", "curated-formula-event", "badge-definition-reputation-event")) {
       HttpResponse<String> rendered = get(aimgHttpClient, HTTP_AIMG, "/" + page + ".html");

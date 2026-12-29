@@ -5,6 +5,6 @@ import com.prosilion.superconductor.autoconfigure.base.web.req.ReqApiNoAuthUiIF;
 public class ReqApiNoAuthUi implements ReqApiNoAuthUiIF {
   @Override
   public String getReqNoAuthHtmlFile() {
-    return "thymeleaf/request-test";
+    return "afterimage/request-test";
   }
 }

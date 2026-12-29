@@ -1,7 +1,6 @@
 package com.prosilion.afterimage.service.reactive.abstracts;
 
 import com.prosilion.afterimage.enums.AfterimageKindType;
-import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
 import com.prosilion.afterimage.service.BaseTestFixtures;
 import com.prosilion.afterimage.util.EventAttributesMap;
 import com.prosilion.nostr.enums.Kind;
@@ -38,17 +37,17 @@ import lombok.NonNull;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.springframework.test.annotation.DirtiesContext;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import static com.prosilion.afterimage.enums.AfterimageKindType.BADGE_AWARD_REPUTATION_EXTERNAL_IDENTITY_TAG;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Slf4j
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
@@ -106,12 +105,12 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     this.badgeDefinitionGenericEventList = createBadgeDefinitionGenericEventList();
     setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrl);
 
-    this.formulaEventList = createFormulaEventList();
+    this.formulaEventList = createFormulaEventList(superconductorRelay);
     this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList, afterimageRelayUrl);
 
 //  AIMG section
-    submitRelayEvent_WithDuration(
-       createBadgeDefinitionReputationEvent(), afterimageRelayUrl);
+    createBadgeDefinitionReputationEvents(afterimageRelayUrl).forEach(event ->
+       submitRelayEvent_WithDuration(event, afterimageRelayUrl));
     log.debug("ctor finished");
   }
 
@@ -159,12 +158,12 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
        ));
   }
 
-  protected List<EventAttributesMap<FormulaEvent>> createFormulaEventList() {
+  protected List<EventAttributesMap<FormulaEvent>> createFormulaEventList(Relay superconductorRelay) {
     List<EventAttributesMap<FormulaEvent>> eventAttributesMap = EventAttributesMap.asEventAttributesMap(
        List.of(
-          createPlusOneFormulaEvent()
+          createPlusOneFormulaEvent(superconductorRelay)
           ,
-          createMinusOneFormulaEvent()
+          createMinusOneFormulaEvent(superconductorRelay)
        ));
     return eventAttributesMap;
   }
@@ -276,7 +275,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   protected OkMessage submitRelayEventAwait_WithDuration(EventIF event, String url) {
     return new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG);
   }
-  
+
   protected void submitRelayEvent_WithDuration(EventIF event, String url) {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
   }
@@ -371,7 +370,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
        relay);
   }
 
-  protected FormulaEvent createPlusOneFormulaEvent() {
+  protected FormulaEvent createPlusOneFormulaEvent(Relay superconductorRelay) {
     return new FormulaEvent(
        formulaCreator,
        formulaPlusOneIdentifierTag,
@@ -381,7 +380,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
        superconductorRelay);
   }
 
-  protected FormulaEvent createMinusOneFormulaEvent() {
+  protected FormulaEvent createMinusOneFormulaEvent(Relay superconductorRelay) {
     return new FormulaEvent(
        formulaCreator,
        formulaMinusOneIdentifierTag,
@@ -391,14 +390,14 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
        superconductorRelay);
   }
 
-  protected BadgeDefinitionReputationEvent createBadgeDefinitionReputationEvent() {
-    return new BadgeDefinitionReputationEvent(
+  protected List<BadgeDefinitionReputationEvent> createBadgeDefinitionReputationEvents(String afterimageRelayUrl) {
+    return List.of(new BadgeDefinitionReputationEvent(
        repDefnCreator,
        afterimageInstanceIdentity.getPublicKey(),
        reputationIdentifierTag,
        AfterimageKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG,
        new Relay(afterimageRelayUrl),
-       EventAttributesMap.asEventList(this.dbCuratedFormulaEventList));
+       EventAttributesMap.asEventList(this.dbCuratedFormulaEventList)));
   }
 
 //  protected BaseEvent createSearchRelaysListEventMessage() {

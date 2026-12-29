@@ -88,9 +88,8 @@ public class SearchRelaysListScTwoThenRelaySetsLocalIT extends AbstractDockerRel
     setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrlTwo);
     setupFormulaEvents(formulaEventList, afterimageRelayUrlLocal);
 
-    submitRelayEvent_WithDuration(
-       createBadgeDefinitionReputationEvent(),
-       afterimageRelayUrlLocal);
+    createBadgeDefinitionReputationEvents(afterimageRelayUrl).forEach(event ->
+       submitRelayEvent_WithDuration(event, afterimageRelayUrlLocal));
     waitPause();
 
     IntStream.range(0, BASE_AIMG).forEach(i ->

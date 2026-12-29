@@ -8,7 +8,7 @@
     <link href="/main.css" rel="stylesheet">
     <script src="/js/jquery-3.7.1.min.js"></script>
     <script src="/js/register.js"></script>
-    <script src="/js/req.js"></script>
+    <script th:src="@{/js/afterimage/req.js}"></script>
     <script src="/js/common.js"></script>
     <script src="/js/GenericEventRecord.js"></script>
 </head>
@@ -46,7 +46,7 @@
                         <input tabindex="2" type="text" value="a604b698a84a4117d750f69a243a1fb895c70871ce4dee10249a67a6ca70684d" id="author" class="form-control" placeholder="">
                     </div>
                     <div class="form-group">
-                        <label for="identifier">Reputation Definition Author PubKey: </label>
+                        <label for="identifier">Reputation Definition UUID: </label>
                         <input tabindex="2" type="text" value="BADGE_DEFN_UNIT_REP" id="identifier" class="form-control" placeholder="">
                     </div>
                     <!--          <div class="form-group">-->
