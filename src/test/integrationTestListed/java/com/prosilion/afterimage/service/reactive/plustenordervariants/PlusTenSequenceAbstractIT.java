@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.service.reactive;
+package com.prosilion.afterimage.service.reactive.plustenordervariants;
 
 import com.prosilion.afterimage.enums.AfterimageKindType;
 import com.prosilion.afterimage.service.reactive.abstracts.AbstractDockerRelayIT;
@@ -101,13 +101,11 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
   public void doRelaySetsEvent(BaseEvent afterimageRelayUrlTwo, @org.jspecify.annotations.NonNull String afterimageRelayUrlThree) throws InterruptedException {
     submitRelayEvent(
        afterimageRelayUrlTwo, afterimageRelayUrlThree);
-    waitPause();
   }
 
   public void doDefnRepEvent(@org.jspecify.annotations.NonNull String afterimageRelayUrlTwo) throws InterruptedException {
     createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo).forEach(event ->
        submitRelayEvent(event, afterimageRelayUrlLocal));
-    waitPause();
   }
 
   public void doUpvoteEvent(@org.jspecify.annotations.NonNull String superconductorRelayUrlTwo) throws InterruptedException {
@@ -115,7 +113,6 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
        submitSCEvent(
           createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
           superconductorRelayUrlTwo));
-    waitPause();
   }
 
   @Test
@@ -308,7 +305,6 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlTwo,
        aImg_2_EventSubscriber);
-    waitPause();
 
     List<NostrCheckedException> nostrCheckedExceptions = new ArrayList<>();
     try {
@@ -321,7 +317,6 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),
        afterimageRelayUrlThree,
        aImg_3_EventSubscriber);
-    waitPause();
     try {
       validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_3_EventSubscriber", aImg_3_EventSubscriber, 1, EXPECTED_SCORE_AIMG_1_2);
     } catch (NostrCheckedException e) {
@@ -330,7 +325,6 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
 
     RequestSubscriber<BaseMessage> aImg_local_EventSubscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrlLocal, aImg_local_EventSubscriber);
-    waitPause();
     try {
       validateSpecificAfterimageRequestResultsWithErrorMargin("aImg_local_EventSubscriber", aImg_local_EventSubscriber, 1, EXPECTED_SCORE_AIMG_LOCAL);
     } catch (NostrCheckedException e) {
@@ -421,7 +415,6 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
       System.out.printf(repeat);
     });
 
-    waitPause();
     List<EventIF> sanityCheckSuperconductorRelayUrlEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -436,7 +429,6 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     }
     log.debug("correct scRelayExpectedCount: [{}], ", scRelayExpectedCount);
 
-    waitPause();
     List<EventIF> sanityCheckSuperconductorRelayUrlTwoEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(

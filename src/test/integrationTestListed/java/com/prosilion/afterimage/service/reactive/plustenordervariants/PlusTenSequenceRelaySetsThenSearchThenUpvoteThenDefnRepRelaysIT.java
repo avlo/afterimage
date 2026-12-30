@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.service.reactive;
+package com.prosilion.afterimage.service.reactive.plustenordervariants;
 
 import com.prosilion.afterimage.config.ScTwoAimgTwoTestConfig;
 import com.prosilion.nostr.user.Identity;
@@ -17,10 +17,10 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = {
    "superconductor.event.curation.active=true"
 })
-public class PlusTenSequenceUpvoteThenDefnRepThenRelaySetsThenSearchRelaysIT extends PlusTenSequenceAbstractIT {
-  
+public class PlusTenSequenceRelaySetsThenSearchThenUpvoteThenDefnRepRelaysIT extends PlusTenSequenceAbstractIT {
+
   @Autowired
-  public PlusTenSequenceUpvoteThenDefnRepThenRelaySetsThenSearchRelaysIT(
+  public PlusTenSequenceRelaySetsThenSearchThenUpvoteThenDefnRepRelaysIT(
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${superconductor.relay.url.two}") String superconductorRelayUrlTwo,
@@ -30,10 +30,9 @@ public class PlusTenSequenceUpvoteThenDefnRepThenRelaySetsThenSearchRelaysIT ext
      CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, superconductorRelayUrlTwo, afterimageRelayUrl, afterimageRelayUrlTwo, afterimageRelayUrlThree, cacheServiceIF);
 
-    doUpvoteEvent(superconductorRelayUrlTwo);
-    doDefnRepEvent(afterimageRelayUrlTwo);
-
     doRelaySetsEvent(createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlThree), afterimageRelayUrlThree);
     doRelaySetsEvent(createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO), afterimageRelayUrlLocal);
+    doUpvoteEvent(superconductorRelayUrlTwo);
+    doDefnRepEvent(afterimageRelayUrlTwo);
   }
 }
