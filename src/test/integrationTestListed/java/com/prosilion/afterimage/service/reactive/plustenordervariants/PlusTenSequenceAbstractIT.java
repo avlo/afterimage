@@ -101,49 +101,48 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     setupFormulaEvents(formulaEventList, afterimageRelayUrlLocal);
   }
 
-  public void doRelaySetsEvent(BaseEvent afterimageRelayUrlTwo, @org.jspecify.annotations.NonNull String afterimageRelayUrlThree) throws InterruptedException {
-    submitRelayEvent(
-       afterimageRelayUrlTwo, afterimageRelayUrlThree);
-  }
-
-  public void doDefnRepEvent(@org.jspecify.annotations.NonNull String afterimageRelayUrlTwo) throws InterruptedException {
-    createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo).forEach(event ->
-       submitRelayEvent(event, afterimageRelayUrlLocal));
-  }
-
-  public void doUpvoteEvent(@org.jspecify.annotations.NonNull String superconductorRelayUrlTwo) throws InterruptedException {
-    IntStream.range(0, BASE_LOCAL).forEach(i ->
-       submitSCEvent(
-          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-          superconductorRelayUrlTwo));
-  }
-
   @Test
   protected void testFollowSetsEventScoresBothReputationDefinitions() {
     assertAll(IntStream.range(0, subscriberRequests.size()).mapToObj(index -> () ->
        assertAll("Subscriber pair " + (index + 1),
-          () -> assertOurReputationAward(reputationIdentifierTag, BASE_AIMG, subscriberRequests.get(index)),
-          () -> assertOurReputationAward(reputationTenIdentifierTag, BASE_AIMG_TEN, subscriberTenRequests.get(index)))));
+          () -> assertReputationAward(reputationIdentifierTag, BASE_AIMG, subscriberRequests.get(index)),
+          () -> assertReputationAward(reputationTenIdentifierTag, BASE_AIMG_TEN, subscriberTenRequests.get(index)))));
   }
 
-  protected void assertOurReputationAward(IdentifierTag identifier, int expectedScore, RequestSubscriber<BaseMessage> subscriber) {
-    List<String> scores = getEventIFs(subscriber.getItems()).stream().map(EventIF::getContent).toList();
-    assertEquals(
-       List.of(String.valueOf(expectedScore)),
-       scores,
-       identifier.getUuid());
+  protected void createRequestSubscribers() {
+    subscriberRequests.add(createSubscriberRequest(repDefnCreator.getPublicKey(), reputationIdentifierTag));
+    subscriberTenRequests.add(createSubscriberRequest(whichRepDefnCreatorPublicKey().getPublicKey(), reputationTenIdentifierTag));
   }
 
-  public RequestSubscriber<BaseMessage> createSubscriberRequest(PublicKey creator, IdentifierTag identifier) {
+  private RequestSubscriber<BaseMessage> createSubscriberRequest(PublicKey creator, IdentifierTag identifier) {
     RequestSubscriber<BaseMessage> subscriber = new RequestSubscriber<>(DURATION_SECONDS_30);
     submitAfterImageReqWithSubscriber(
        new PubKeyTag(recipient.getPublicKey()), creator, identifier, afterimageRelayUrlTwo, subscriber);
     return subscriber;
   }
 
-  protected void createRequestSubscribers() {
-    subscriberRequests.add(createSubscriberRequest(repDefnCreator.getPublicKey(), reputationIdentifierTag));
-    subscriberTenRequests.add(createSubscriberRequest(whichRepDefnCreatorPublicKey().getPublicKey(), reputationTenIdentifierTag));
+  public void doRelaySetsEvent(BaseEvent afterimageRelayUrlTwo, String afterimageRelayUrlThree) throws InterruptedException {
+    submitRelayEvent(afterimageRelayUrlTwo, afterimageRelayUrlThree);
+  }
+
+  public void doDefnRepEvent(String afterimageRelayUrlTwo) throws InterruptedException {
+    createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo).forEach(event ->
+       submitRelayEvent(event, afterimageRelayUrlLocal));
+  }
+
+  public void doUpvoteEvent(String superconductorRelayUrlTwo) throws InterruptedException {
+    IntStream.range(0, BASE_LOCAL).forEach(i ->
+       submitSCEvent(
+          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+          superconductorRelayUrlTwo));
+  }
+
+  private void assertReputationAward(IdentifierTag identifier, int expectedScore, RequestSubscriber<BaseMessage> subscriber) {
+    List<String> scores = getEventIFs(subscriber.getItems()).stream().map(EventIF::getContent).toList();
+    assertEquals(
+       List.of(String.valueOf(expectedScore)),
+       scores,
+       identifier.getUuid());
   }
 
   public Identity whichRepDefnCreatorPublicKey() {
