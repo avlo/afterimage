@@ -139,6 +139,9 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
 
   private void assertReputationAward(IdentifierTag identifier, int expectedScore, RequestSubscriber<BaseMessage> subscriber) {
     List<String> scores = getEventIFs(subscriber.getItems()).stream().map(EventIF::getContent).toList();
+    
+    boolean equals = scores.equals(List.of(String.valueOf(expectedScore)));
+    log.debug("identifier.uuid: {}, Expected: {}, Actual: {}, Equals: {}", identifier.getUuid(), expectedScore, scores, equals);
     assertEquals(
        List.of(String.valueOf(expectedScore)),
        scores,
@@ -207,6 +210,11 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
 
     return list;
   }
+
+//  @Override
+//  protected List<BadgeDefinitionReputationEvent> createBadgeDefinitionReputationEvents(String afterimageRelayUrl) {
+//    return new ArrayList<>();
+//  }
 
   @Override
   protected List<BadgeDefinitionReputationEvent> createBadgeDefinitionReputationEvents(String afterimageRelayUrl) {

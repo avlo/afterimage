@@ -9,88 +9,101 @@ import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.message.EventMessage;
 import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.util.Util;
-import com.prosilion.subdivisions.client.RequestSubscriber;
-import com.prosilion.subdivisions.client.RequestSubscriberDelegate;
 import com.prosilion.subdivisions.client.reactive.MultiRelaySubscriptionsManager;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
-import java.time.Duration;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
-import lombok.Getter;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
-import org.reactivestreams.Subscription;
+import reactor.core.publisher.BaseSubscriber;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock.WriteLock;
+import java.util.function.Function;
 
 @Slf4j
 public class RelayMeshProxy implements RelayMeshProxyIF {
-  @Getter
-  private final Duration timeout = RequestSubscriber.DEFAULT_TIMEOUT_3000_MS;
-
   private final EventKindPluginIF eventKindPluginIF;
-  private final Map<Subscription, Relay> subscriptionRelayMap = new HashMap<>();
+  private final Function<Relay, RelayConnection> connectionFactory;
+  private final List<RelaySubscription> subscriptions = new ArrayList<>();
+  private final ReentrantReadWriteLock callbacks = new ReentrantReadWriteLock(true);
+  private volatile boolean stopping;
 
   public RelayMeshProxy(@NonNull EventKindPluginIF eventKindPluginIF) {
+    this(eventKindPluginIF, RelayConnection::new);
+  }
+
+  RelayMeshProxy(@NonNull EventKindPluginIF eventKindPluginIF, Function<Relay, RelayConnection> connectionFactory) {
     this.eventKindPluginIF = eventKindPluginIF;
+    this.connectionFactory = connectionFactory;
   }
 
   @Override
   public void activateRequestFlux(@NonNull Filters filters, @NonNull Set<Relay> relays) {
-    for (Relay relay : relays) {
-      activateRequestFlux(filters, relay);
-    }
+    relays.forEach(relay -> activateRequestFlux(filters, relay));
   }
 
   @Override
   public void activateRequestFlux(@NonNull Filters filters, @NonNull Relay relay) {
-    log.info("activateRequestFlux() called with filters:\n  [{}]\nrelay: [{}]", filters.toString(2), relay);
+    synchronized (subscriptions) {
+      if (stopping) {
+        return;
+      }
 
-    String subscriptionId = Util.generateRandomHex64String();
-    log.info("calling new MultiRelaySubscriptionsManager().send(...) with subscriptionId: [{}]", subscriptionId);
-    try {
-      RequestSubscriberDelegate<BaseMessage> subscriberDelegate = new RequestSubscriberDelegate<>(this);
-      new MultiRelaySubscriptionsManager()
-         .send(
-            new ReqMessage(
-               subscriptionId,
-               filters),
-            relay.getUrl(),
-            subscriberDelegate);
-      subscriptionRelayMap.put(subscriberDelegate.getSubscription(), relay);
-    } catch (JsonProcessingException e) {
-      throw new NostrException("activateRequestFlux(...) multiRelaySubscriptionsManager.send(...) shit the bed", e);
+      log.info("activateRequestFlux() called with filters:\n  [{}]\nrelay: [{}]", filters.toString(2), relay);
+      ReqMessage request = new ReqMessage(Util.generateRandomHex64String(), filters);
+      RelayConnection connection = connectionFactory.apply(relay);
+      BaseMessageBaseSubscriber subscriber = new BaseMessageBaseSubscriber(relay);
+
+      RelaySubscription subscription = new RelaySubscription(connection, subscriber);
+      subscriptions.add(subscription);
+      try {
+        connection.send(request, subscriber);
+      } catch (RuntimeException error) {
+        subscriptions.remove(subscription);
+        try {
+          try {
+            subscription.subscriber.cancel();
+          } finally {
+            subscription.connection.close();
+          }
+        } catch (RuntimeException closeError) {
+          error.addSuppressed(closeError);
+        }
+        throw error;
+      }
     }
   }
 
   @Override
-  public void doDelegate(@NonNull BaseMessage baseMessage, @NonNull Subscription subscription) {
-    String encode;
-    try {
-      encode = baseMessage.encode();
-    } catch (JsonProcessingException e) {
-      throw new NostrException("doDelegate(...) baseMessage.encode() shit the bed", e);
+  public synchronized void dispose() {
+    List<RelaySubscription> toClose;
+    synchronized (subscriptions) {
+      if (stopping) {
+        return;
+      }
+      stopping = true;
+      toClose = List.copyOf(subscriptions);
+      subscriptions.clear();
     }
-    log.debug("doDelegate(...) returned baseMessage:\n  {}", Util.prettyFormatJson(encode));
-    Optional<EventIF> eventIF = filterEventMessageEvent(baseMessage);
-    log.debug("filterEventMessageEvent(baseMessage) returned: \n{}",
-       eventIF.map(EventIF::createPrettyPrintJson).orElse("[EMPTY OPTIONAL].  will not call processIncoming()"));
 
-    Relay relay = subscriptionRelayMap.get(subscription);
-    log.debug("subscriptionRelayMap.get(subscription):\n  [{}]\nreturned relay:\n  [{}]", subscription, relay);
-    eventIF.ifPresent(event -> processIncoming(event, relay));
+    toClose.forEach(relaySubscription -> {
+      relaySubscription.subscriber.cancel();
+      relaySubscription.connection.close();
+    });
+
+    // Cancellation does not interrupt callbacks already inside processIncoming().
+    WriteLock drain = callbacks.writeLock();
+    drain.lock();
+    drain.unlock();
   }
 
-  @Override
-  public void dispose() {
-  }
-
-  private void processIncoming(EventIF eventIF, Relay relay) {
+  private void processIncoming(@NonNull EventIF eventIF, @NonNull Relay relay) {
     log.info("**** RelayMeshProxy **** callback retrieved incoming...:\n  Kind[{}]: {}\ncontent:\n{}",
        eventIF.getKind().getValue(),
        eventIF.getKind().getName().toUpperCase(),
        eventIF.createPrettyPrintJson());
-
     log.debug("calling eventKindPluginIF.processIncomingEvent(eventIF) using eventKindPluginIF type: [{}] ", eventKindPluginIF.getClass().getSimpleName());
     eventKindPluginIF.processIncomingEvent(eventIF, relay);
   }
@@ -100,5 +113,56 @@ public class RelayMeshProxy implements RelayMeshProxyIF {
        .filter(EventMessage.class::isInstance)
        .map(EventMessage.class::cast)
        .map(EventMessage::getEvent);
+  }
+
+  private record RelaySubscription(@NonNull RelayConnection connection,
+                                   @NonNull BaseSubscriber<BaseMessage> subscriber) {
+  }
+
+  static class RelayConnection extends MultiRelaySubscriptionsManager {
+    private final String url;
+
+    RelayConnection(Relay relay) {
+      this.url = relay.getUrl();
+    }
+
+    void send(ReqMessage request, BaseSubscriber<BaseMessage> subscriber) {
+      try {
+        super.send(request, url, subscriber);
+      } catch (JsonProcessingException e) {
+        throw new NostrException("Could not send relay subscription to " + url, e);
+      }
+    }
+
+    void close() {
+      if (!getRelayNames().contains(url)) return;
+      removeRelay(url);
+    }
+  }
+
+  private class BaseMessageBaseSubscriber extends BaseSubscriber<BaseMessage> {
+    private final @NonNull Relay relay;
+
+    public BaseMessageBaseSubscriber(@NonNull Relay relay) {
+      this.relay = relay;
+    }
+
+    @Override
+    protected void hookOnNext(@NonNull BaseMessage message) {
+      var lock = callbacks.readLock();
+      lock.lock();
+      try {
+        if (!stopping) {
+          filterEventMessageEvent(message).ifPresent(event -> processIncoming(event, relay));
+        }
+      } finally {
+        lock.unlock();
+      }
+    }
+
+    @Override
+    protected void hookOnError(@NonNull Throwable error) {
+      log.error("Relay subscription failed for {}", relay, error);
+    }
   }
 }

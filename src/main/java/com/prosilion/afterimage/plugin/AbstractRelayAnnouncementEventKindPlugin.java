@@ -18,6 +18,7 @@ import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPlug
 import com.prosilion.superconductor.base.service.event.plugin.kind.NonPublishingEventKindPlugin;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.SmartLifecycle;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,11 +26,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
-public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublishingEventKindPlugin {
+public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublishingEventKindPlugin implements SmartLifecycle {
   protected final Identity aImgIdentity;
   protected final CacheServiceIF cacheServiceIF;
   protected final MutedRelaysService mutedRelaysService;
   private final EventKindPluginIF eventKindPluginIF;
+  private volatile RelayMeshProxy relayMeshProxy;
 
   public AbstractRelayAnnouncementEventKindPlugin(
      @NonNull Identity aImgIdentity,
@@ -86,16 +88,40 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
              String.format("  [%s]", s))
           .collect(Collectors.joining(",\n")));
 
-    log.debug("calling new RelayMeshProxy(eventKindPluginIF).activateRequestFlux(getFilters(), uniqueNewRelays) ...");
-    log.debug("... using eventKindPluginIF type: [{}] ...", eventKindPluginIF.getClass().getSimpleName());
-    new RelayMeshProxy(eventKindPluginIF).activateRequestFlux(getFilters(), uniqueNewRelays);
+    RelayMeshProxy proxy = relayMeshProxy;
+    if (proxy != null) {
+      proxy.activateRequestFlux(getFilters(), uniqueNewRelays);
+    }
 
     return genericEventRecord;
   }
 
   abstract protected Filters getFilters();
-
   abstract public Kind getKind();
-
   abstract protected BaseEvent createEvent(@NonNull Identity identity, @NonNull Set<Relay> uniqueNewRelays);
+
+  @Override
+  public void start() {
+    relayMeshProxy = new RelayMeshProxy(eventKindPluginIF);
+  }
+
+  @Override
+  public void stop() {
+    RelayMeshProxy proxy = relayMeshProxy;
+    if (proxy == null) return;
+
+    proxy.dispose();
+    relayMeshProxy = null;
+  }
+
+  @Override
+  public boolean isRunning() {
+    return relayMeshProxy != null;
+  }
+
+  @Override
+  public int getPhase() {
+    // Stop before Lettuce, which defaults to phase 0.
+    return 1;
+  }
 }
