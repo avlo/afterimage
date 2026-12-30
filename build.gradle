@@ -108,7 +108,7 @@ tasks.named('test') {
     }
 }
 
-def registerIntegrationSuite = { String suiteName, String taskDescription ->
+def createIntegrationSuite = { String suiteName ->
     def suite = sourceSets.create(suiteName) {
         java.setSrcDirs(["src/test/${suiteName}/java"])
         resources.setSrcDirs(["src/test/${suiteName}/resources"])
@@ -125,7 +125,11 @@ def registerIntegrationSuite = { String suiteName, String taskDescription ->
         extendsFrom configurations.testRuntimeOnly
     }
 
-    tasks.register(suiteName, Test) {
+    suite
+}
+
+def registerIntegrationTask = { String taskName, String taskDescription, SourceSet suite ->
+    tasks.register(taskName, Test) {
         group = 'verification'
         description = taskDescription
 
@@ -140,8 +144,14 @@ def registerIntegrationSuite = { String suiteName, String taskDescription ->
     }
 }
 
-def integrationTest = registerIntegrationSuite('integrationTest', 'Runs the default integration suite.')
-registerIntegrationSuite('integrationTestListed', 'Runs the opt-in integration suite.')
+def defaultIntegrationSuite = createIntegrationSuite('integrationTest')
+def listedIntegrationSuite = createIntegrationSuite('integrationTestListed')
+
+def integrationTest = registerIntegrationTask('integrationTest', 'Runs the default integration suite.', defaultIntegrationSuite)
+registerIntegrationTask('integrationTestListed', 'Runs the opt-in integration suite.', listedIntegrationSuite)
+registerIntegrationTask('integrationTestPlusTenOrderVariants', 'Runs the PlusTen event-order integration tests.', listedIntegrationSuite).configure {
+    include 'com/prosilion/afterimage/service/reactive/plustenordervariants/*.class'
+}
 
 tasks.named('check') {
     dependsOn integrationTest

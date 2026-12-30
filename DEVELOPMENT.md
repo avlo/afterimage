@@ -58,6 +58,7 @@
 | `./gradlew test` | `src/test/java` (unit tests and shared fixtures) |
 | `./gradlew integrationTest` | `src/test/integrationTest/java` (default integration suite) |
 | `./gradlew integrationTestListed` | `src/test/integrationTestListed/java` (opt-in integration suite) |
+| `./gradlew integrationTestPlusTenOrderVariants` | `plustenordervariants` package only (subset of the opt-in suite) |
 
 Put new tests in the source directory for their suite; no Gradle changes are needed.
 `./gradlew check` runs unit tests and the default integration suite.
