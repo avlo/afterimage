@@ -61,6 +61,7 @@ import static org.junit.jupiter.api.Assertions.fail;
 @Slf4j
 public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
   public static final Duration DURATION_SECONDS_EXTENDED = DURATION_SECONDS_5;
+  public static final Duration DURATION_SECONDS_30 = Duration.ofSeconds(30);
 
   public static final String SUPERCONDUCTOR_AFTERIMAGE_TWO = "172.19.0.3";
   public static final Relay SUPERCONDUCTOR_DOCKER_RELAY_TWO = new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE_TWO + ":5555");
@@ -79,6 +80,8 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
   private static final int ERROR_MARGIN = 0;
 
   private final ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor();
+  private final List<RequestSubscriber<BaseMessage>> subscriberRequests = new ArrayList<>();
+  private final List<RequestSubscriber<BaseMessage>> subscriberTenRequests = new ArrayList<>();
 
   @Autowired
   public PlusTenSequenceAbstractIT(
@@ -117,64 +120,30 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
 
   @Test
   protected void testFollowSetsEventScoresBothReputationDefinitions() {
-//    waitPause(true);
-    assertAll(
-       () -> assertReputationAward(
-          repDefnCreator.getPublicKey(), reputationIdentifierTag, BASE_AIMG),
-       () -> assertReputationAward(
-          whichRepDefnCreatorPublicKey().getPublicKey(), reputationTenIdentifierTag, BASE_AIMG_TEN));
-
-//    submitRelayEvent(
-//       createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-//       afterimageRelayUrlTwo);
-//    waitPause();
-//
-//    RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_B = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(
-//       new PubKeyTag(recipient.getPublicKey()),
-//       repDefnCreator.getPublicKey(),
-//       reputationIdentifierTag,
-//       afterimageRelayUrlTwo,
-//       aImg_2_EventSubscriber_B);
-//
-//    validateSpecificAfterimageRequestResults(aImg_2_EventSubscriber_B, 1, BASE_AIMG + BASE_LOCAL);
-//
-//    RequestSubscriber<BaseMessage> aImg_3_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-//    submitAfterImageReqWithSubscriber(
-//       new PubKeyTag(recipient.getPublicKey()),
-//       repDefnCreator.getPublicKey(),
-//       reputationIdentifierTag,
-//       afterimageRelayUrlThree,
-//       aImg_3_EventSubscriber_A);
-//
-//    validateSpecificAfterimageRequestResults(aImg_3_EventSubscriber_A, 1, BASE_AIMG + BASE_LOCAL);
-//
-////  notify local aImgLocal (via RELAY SETS EVENT) of aImg3's existence
-//    submitRelayEvent_WithDuration(
-//       createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlLocal), afterimageRelayUrlLocal);
-//    waitPause(true);
-//
-//    soutX();
-////    waitPause();
-//    createEvent(count_local);
-////    waitPause();
-//    soutY();
-//    waitPauseExtended();
-//
-////    waitPause(true);
-//    expectedResult();
+    assertAll(IntStream.range(0, subscriberRequests.size()).mapToObj(index -> () ->
+       assertAll("Subscriber pair " + (index + 1),
+          () -> assertOurReputationAward(reputationIdentifierTag, BASE_AIMG, subscriberRequests.get(index)),
+          () -> assertOurReputationAward(reputationTenIdentifierTag, BASE_AIMG_TEN, subscriberTenRequests.get(index)))));
   }
 
-  private void assertReputationAward(PublicKey creator, IdentifierTag identifier, int expectedScore) {
-    RequestSubscriber<BaseMessage> subscriber = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
-    submitAfterImageReqWithSubscriber(
-       new PubKeyTag(recipient.getPublicKey()), creator, identifier, afterimageRelayUrlTwo, subscriber);
-
+  protected void assertOurReputationAward(IdentifierTag identifier, int expectedScore, RequestSubscriber<BaseMessage> subscriber) {
     List<String> scores = getEventIFs(subscriber.getItems()).stream().map(EventIF::getContent).toList();
     assertEquals(
        List.of(String.valueOf(expectedScore)),
        scores,
        identifier.getUuid());
+  }
+
+  public RequestSubscriber<BaseMessage> createSubscriberRequest(PublicKey creator, IdentifierTag identifier) {
+    RequestSubscriber<BaseMessage> subscriber = new RequestSubscriber<>(DURATION_SECONDS_30);
+    submitAfterImageReqWithSubscriber(
+       new PubKeyTag(recipient.getPublicKey()), creator, identifier, afterimageRelayUrlTwo, subscriber);
+    return subscriber;
+  }
+
+  protected void createRequestSubscribers() {
+    subscriberRequests.add(createSubscriberRequest(repDefnCreator.getPublicKey(), reputationIdentifierTag));
+    subscriberTenRequests.add(createSubscriberRequest(whichRepDefnCreatorPublicKey().getPublicKey(), reputationTenIdentifierTag));
   }
 
   public Identity whichRepDefnCreatorPublicKey() {

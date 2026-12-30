@@ -30,9 +30,14 @@ public class PlusTenSequenceDefnRepThenSearchThenUpvoteThenRelaySetsRelaysIT ext
      CacheServiceIF cacheServiceIF) throws InterruptedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, superconductorRelayUrlTwo, afterimageRelayUrl, afterimageRelayUrlTwo, afterimageRelayUrlThree, cacheServiceIF);
 
+    createRequestSubscribers();
     doDefnRepEvent(afterimageRelayUrlTwo);
+    createRequestSubscribers();
     doRelaySetsEvent(createSearchRelaysListEventMessageAbstractDockerRelay(SUPERCONDUCTOR_DOCKER_RELAY_TWO), afterimageRelayUrlLocal);
+    createRequestSubscribers();
     doUpvoteEvent(superconductorRelayUrlTwo);
+    createRequestSubscribers();
     doRelaySetsEvent(createRelaysSetsEventMessage(afterimageRelayUrlTwo, afterimageRelayUrlThree), afterimageRelayUrlThree);
+    createRequestSubscribers();
   }
 }
