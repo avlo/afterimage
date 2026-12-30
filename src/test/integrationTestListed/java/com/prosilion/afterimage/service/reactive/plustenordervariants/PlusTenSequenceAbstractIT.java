@@ -69,8 +69,8 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
   protected final String afterimageRelayUrlLocal;
   private final String superconductorRelayUrlTwo;
 
-  private static final int BASE_AIMG = 1;
-  private static final int BASE_AIMG_TEN = 10;
+  protected static final int BASE_AIMG = 1;
+  protected static final int BASE_AIMG_TEN = 10;
   private static final int BASE_LOCAL = 1;
   private static final int count_local = 1;
   private static final int count_aimg = count_local;// / 2;
@@ -116,7 +116,7 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
   }
 
   @Test
-  void testFollowSetsEventScoresBothReputationDefinitions() throws InterruptedException {
+  protected void testFollowSetsEventScoresBothReputationDefinitions() {
 //    waitPause(true);
     assertAll(
        () -> assertReputationAward(
