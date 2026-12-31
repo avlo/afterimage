@@ -25,8 +25,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
-public class AfterimageRelaySetsEventKindPlugin extends AbstractRelayAnnouncementEventKindPlugin {
-  public AfterimageRelaySetsEventKindPlugin(
+public class RelaySetsEventKindPlugin extends AbstractRelayAnnouncementEventKindPlugin {
+  public RelaySetsEventKindPlugin(
      @NonNull Identity aImgIdentity,
      @NonNull CacheServiceIF cacheServiceIF,
      @NonNull EventPlugin eventPlugin,

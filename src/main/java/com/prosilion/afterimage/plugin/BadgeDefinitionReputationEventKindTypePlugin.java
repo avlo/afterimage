@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.plugin.kind.type;
+package com.prosilion.afterimage.plugin;
 
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.GenericEventRecord;

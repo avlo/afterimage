@@ -1,6 +1,6 @@
 package com.prosilion.afterimage.plugin.sc;
 
-import com.prosilion.afterimage.plugin.kind.type.BadgeAwardReputationEventKindTypePlugin;
+import com.prosilion.afterimage.plugin.BadgeAwardReputationEventKindTypePlugin;
 import com.prosilion.afterimage.service.CacheFollowSetsEventServiceIF;
 import com.prosilion.afterimage.service.ReputationCalculationServiceIF;
 import com.prosilion.nostr.NostrException;

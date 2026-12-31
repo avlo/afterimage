@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.plugin.sc;
+package com.prosilion.afterimage.plugin;
 
 import com.prosilion.nostr.NostrException;
 import com.prosilion.nostr.enums.Kind;

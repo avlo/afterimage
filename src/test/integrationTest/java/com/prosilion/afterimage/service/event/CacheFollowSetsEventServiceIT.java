@@ -1,6 +1,6 @@
 package com.prosilion.afterimage.service.event;
 
-import com.prosilion.afterimage.plugin.sc.BadgeSetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.BadgeSetsEventKindPlugin;
 import com.prosilion.afterimage.service.BaseCacheFollowSetsEventServiceIT;
 import com.prosilion.afterimage.service.CacheBadgeAwardReputationEventServiceIF;
 import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
@@ -12,7 +12,6 @@ import com.prosilion.nostr.event.FollowSetsEvent;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.message.EventMessage;
 import com.prosilion.nostr.tag.AddressTag;
-import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
@@ -26,7 +25,6 @@ import io.github.tobi.laa.spring.boot.embedded.redis.standalone.EmbeddedRedisSta
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;

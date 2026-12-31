@@ -71,7 +71,7 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
 
   @Test
   void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException {
-    waitPause();
+    waitPause(true);
     
     RequestSubscriber<BaseMessage> subscriber_1 = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_1);

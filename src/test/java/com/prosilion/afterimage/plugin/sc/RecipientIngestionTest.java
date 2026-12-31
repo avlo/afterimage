@@ -1,6 +1,9 @@
 package com.prosilion.afterimage.plugin.sc;
 
-import com.prosilion.afterimage.plugin.kind.type.BadgeAwardReputationEventKindTypePlugin;
+import com.prosilion.afterimage.plugin.BadgeSetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.FollowSetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.UniversalVoteEventKindPlugin;
+import com.prosilion.afterimage.plugin.BadgeAwardReputationEventKindTypePlugin;
 import com.prosilion.afterimage.service.CacheBadgeDefinitionReputationEventServiceIF;
 import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
 import com.prosilion.afterimage.service.CacheFollowSetsEventServiceIF;
@@ -67,7 +70,7 @@ class RecipientIngestionTest {
   private final BadgeAwardReputationEventKindTypePlugin reputation = mock(BadgeAwardReputationEventKindTypePlugin.class);
   private final BadgeSetsEventKindPlugin badgeSets = new BadgeSetsEventKindPlugin(
      identity, relay.getUrl(), badgeSetsCache, mock(DeleteEventServiceIF.class), eventPlugin);
-  private final FollowSetsEventKindPlugin followSets = new FollowSetsEventKindPlugin(
+  private final FollowSetsEventKindPlugin followSetsEventKindPlugin = new FollowSetsEventKindPlugin(
      identity, relay.getUrl(), mock(NotifierService.class), eventPlugin, followSetsCache,
      badgeSetsCache, definitions, badgeSets, reputation, cache, lock);
   private final BadgeDefinitionReputationEvent definition = mock(BadgeDefinitionReputationEvent.class);
@@ -82,7 +85,7 @@ class RecipientIngestionTest {
   @Test
   void bothIngestionPathsSerializeReadsForTheSameRecipientOnly() throws Exception {
     UniversalVoteEventKindPlugin votes = new UniversalVoteEventKindPlugin(
-       relay.getUrl(), mock(CacheCuratedBadgeDefinitionGenericEventService.class), followSets,
+       relay.getUrl(), mock(CacheCuratedBadgeDefinitionGenericEventService.class), followSetsEventKindPlugin,
        eventPlugin, identity, cache, lock);
     String rawId = "1".repeat(64);
     EventIF vote = mock(EventIF.class);
@@ -103,7 +106,7 @@ class RecipientIngestionTest {
        });
 
     FutureTask<NostrException> sameUpdate = new FutureTask<>(
-       () -> assertThrows(NostrException.class, () -> followSets.processIncomingEvent(sameRecipient, remote)));
+       () -> assertThrows(NostrException.class, () -> followSetsEventKindPlugin.processIncomingEvent(sameRecipient, remote)));
     Thread sameThread = Thread.ofVirtual().unstarted(sameUpdate);
     try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
       Future<NostrException> firstUpdate = executor.submit(
@@ -113,7 +116,7 @@ class RecipientIngestionTest {
         sameThread.start();
         await().atMost(Duration.ofSeconds(2)).until(
            () -> sameThread.getState() == Thread.State.WAITING || sameUpdate.isDone());
-        executor.submit(() -> assertThrows(NostrException.class, () -> followSets.processIncomingEvent(otherRecipient, remote)))
+        executor.submit(() -> assertThrows(NostrException.class, () -> followSetsEventKindPlugin.processIncomingEvent(otherRecipient, remote)))
            .get(2, TimeUnit.SECONDS);
         verify(badgeSetsCache).getByExpanded(otherAddress);
         verify(badgeSetsCache, never()).getByExpanded(sameAddress);
@@ -140,7 +143,7 @@ class RecipientIngestionTest {
     when(eventPlugin.processIncomingEvent(any(EventIF.class), any(Relay.class)))
        .thenAnswer(invocation -> Optional.of(invocation.getArgument(0, EventIF.class).asGenericEventRecord()));
 
-    Optional<GenericEventRecord> saved = followSets.processIncomingEvent(incoming, remote);
+    Optional<GenericEventRecord> saved = followSetsEventKindPlugin.processIncomingEvent(incoming, remote);
 
     ArgumentCaptor<BadgeSetsEvent> merged = ArgumentCaptor.forClass(BadgeSetsEvent.class);
     ArgumentCaptor<FollowSetsEvent> next = ArgumentCaptor.forClass(FollowSetsEvent.class);
@@ -151,7 +154,7 @@ class RecipientIngestionTest {
     verify(reputation).scoreAddedVotes(next.getValue(), Map.of(definitionAddress, List.of(remoteC)), remote);
 
     when(followSetsCache.getBy(recipient)).thenReturn(List.of(next.getValue()));
-    assertEquals(saved, followSets.processIncomingEvent(incoming, remote));
+    assertEquals(saved, followSetsEventKindPlugin.processIncomingEvent(incoming, remote));
     verifyNoMoreInteractions(eventPlugin, reputation);
   }
 
@@ -163,13 +166,13 @@ class RecipientIngestionTest {
     when(eventPlugin.processIncomingEvent(any(EventIF.class), any(Relay.class)))
        .thenAnswer(invocation -> Optional.of(invocation.getArgument(0, EventIF.class).asGenericEventRecord()));
 
-    Optional<GenericEventRecord> saved = followSets.processIncomingEvent(incoming, remote);
+    Optional<GenericEventRecord> saved = followSetsEventKindPlugin.processIncomingEvent(incoming, remote);
     ArgumentCaptor<FollowSetsEvent> next = ArgumentCaptor.forClass(FollowSetsEvent.class);
     verify(eventPlugin).processIncomingEvent(next.capture(), eq(relay));
     when(followSetsCache.getBy(recipient)).thenReturn(List.of(next.getValue()));
     when(definitions.findByMatching(localA)).thenReturn(List.of(definition));
 
-    assertEquals(saved, followSets.processIncomingCuratedBadgeAwardCanonicalEvent(localA, relay));
+    assertEquals(saved, followSetsEventKindPlugin.processIncomingCuratedBadgeAwardCanonicalEvent(localA, relay));
     verify(eventPlugin, times(1)).processIncomingEvent(any(BadgeSetsEvent.class), eq(remote));
     verify(reputation).scoreAddedVotes(next.getValue(), Map.of(definitionAddress, List.of(remoteA)), remote);
     verifyNoMoreInteractions(eventPlugin, reputation);

@@ -1,12 +1,12 @@
 package com.prosilion.afterimage.config;
 
-import com.prosilion.afterimage.plugin.AfterimageRelaySetsEventKindPlugin;
-import com.prosilion.afterimage.plugin.SuperconductorSearchRelaysListEventKindPlugin;
-import com.prosilion.afterimage.plugin.kind.type.BadgeAwardReputationEventKindTypePlugin;
-import com.prosilion.afterimage.plugin.kind.type.BadgeDefinitionReputationEventKindTypePlugin;
-import com.prosilion.afterimage.plugin.sc.BadgeSetsEventKindPlugin;
-import com.prosilion.afterimage.plugin.sc.FollowSetsEventKindPlugin;
-import com.prosilion.afterimage.plugin.sc.UniversalVoteEventKindPlugin;
+import com.prosilion.afterimage.plugin.RelaySetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.SearchRelaysListEventKindPlugin;
+import com.prosilion.afterimage.plugin.BadgeAwardReputationEventKindTypePlugin;
+import com.prosilion.afterimage.plugin.BadgeDefinitionReputationEventKindTypePlugin;
+import com.prosilion.afterimage.plugin.BadgeSetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.FollowSetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.UniversalVoteEventKindPlugin;
 import com.prosilion.afterimage.service.CacheBadgeDefinitionReputationEventServiceIF;
 import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
 import com.prosilion.afterimage.service.MutedRelaysService;
@@ -213,13 +213,13 @@ public class AfterimagePluginConfig extends AfterimageBaseConfig {
   }
 
   @Bean
-  SuperconductorSearchRelaysListEventKindPlugin superconductorSearchRelaysListEventKindPlugin(
+  SearchRelaysListEventKindPlugin searchRelaysListEventKindPlugin(
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull RedisCacheService redisCacheService,
      @NonNull EventPlugin eventPlugin,
      @NonNull UniversalVoteEventKindPlugin universalVoteEventKindPlugin,
      @NonNull MutedRelaysService mutedRelaysService) {
-    return new SuperconductorSearchRelaysListEventKindPlugin(
+    return new SearchRelaysListEventKindPlugin(
        afterimageInstanceIdentity,
        redisCacheService,
        eventPlugin,
@@ -228,13 +228,13 @@ public class AfterimagePluginConfig extends AfterimageBaseConfig {
   }
 
   @Bean
-  AfterimageRelaySetsEventKindPlugin afterimageRelaySetsEventKindPlugin(
+  RelaySetsEventKindPlugin relaySetsEventKindPlugin(
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull RedisCacheService redisCacheService,
      @NonNull EventPlugin eventPlugin,
      @NonNull FollowSetsEventKindPlugin followSetsEventKindPlugin,
      @NonNull MutedRelaysService mutedRelaysService) {
-    return new AfterimageRelaySetsEventKindPlugin(
+    return new RelaySetsEventKindPlugin(
        afterimageInstanceIdentity,
        redisCacheService,
        eventPlugin,

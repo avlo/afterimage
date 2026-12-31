@@ -1,7 +1,7 @@
 package com.prosilion.afterimage.service;
 
 import com.prosilion.afterimage.base.BaseIntegrationTestDirtiesContextFixtures;
-import com.prosilion.afterimage.plugin.sc.BadgeSetsEventKindPlugin;
+import com.prosilion.afterimage.plugin.BadgeSetsEventKindPlugin;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.BadgeDefinitionGenericEvent;

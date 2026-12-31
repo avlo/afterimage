@@ -24,9 +24,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
-public class SuperconductorSearchRelaysListEventKindPlugin extends AbstractRelayAnnouncementEventKindPlugin {
+public class SearchRelaysListEventKindPlugin extends AbstractRelayAnnouncementEventKindPlugin {
 
-  public SuperconductorSearchRelaysListEventKindPlugin(
+  public SearchRelaysListEventKindPlugin(
      @NonNull Identity aImgIdentity,
      @NonNull CacheServiceIF cacheServiceIF,
      @NonNull EventPlugin eventPlugin,

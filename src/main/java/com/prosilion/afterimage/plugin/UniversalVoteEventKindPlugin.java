@@ -1,4 +1,4 @@
-package com.prosilion.afterimage.plugin.sc;
+package com.prosilion.afterimage.plugin;
 
 import com.prosilion.afterimage.service.RecipientUpdateLock;
 import com.prosilion.nostr.NostrException;

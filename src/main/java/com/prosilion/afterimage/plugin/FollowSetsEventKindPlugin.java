@@ -1,6 +1,5 @@
-package com.prosilion.afterimage.plugin.sc;
+package com.prosilion.afterimage.plugin;
 
-import com.prosilion.afterimage.plugin.kind.type.BadgeAwardReputationEventKindTypePlugin;
 import com.prosilion.afterimage.service.CacheFollowSetsEventServiceIF;
 import com.prosilion.afterimage.service.RecipientUpdateLock;
 import com.prosilion.nostr.NostrException;
@@ -71,7 +70,7 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
     this.recipientUpdateLock = recipientUpdateLock;
   }
 
-  Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(
+  public Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(
      @NonNull CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, @NonNull Relay fromRelay) {
 
     List<BadgeSetsEvent> badgeSetsEventListByMatchingCuratedBadgeAwardCanonicalEvent =
