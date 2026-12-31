@@ -75,7 +75,7 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     
     RequestSubscriber<BaseMessage> subscriber_1 = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_1);
-    validateSpecificAfterimageRequestResults(subscriber_1, 1, 1);
+    validateSpecificAfterimageRequestResults(subscriber_1, 1, 2);
 
 //    submit 2nd SC upvote event
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555"));

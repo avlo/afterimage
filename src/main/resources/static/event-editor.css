@@ -8,3 +8,20 @@
 .event-summary dd {
     overflow-wrap: anywhere;
 }
+
+@media (prefers-color-scheme: dark) {
+    .nav > li > a:hover,
+    .nav > li > a:focus {
+        background-color: var(--relay-hover);
+    }
+
+    legend,
+    .well {
+        color: var(--relay-text);
+        border-color: var(--relay-border);
+    }
+
+    .well {
+        background-color: var(--relay-surface);
+    }
+}
