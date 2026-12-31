@@ -2,9 +2,6 @@ package com.prosilion.afterimage.config;
 
 import com.prosilion.afterimage.calculator.ReputationCalculator;
 import com.prosilion.afterimage.calculator.ReputationCalculatorIF;
-import com.prosilion.afterimage.config.web.ReqApiAuthUi;
-import com.prosilion.afterimage.config.web.ReqApiNoAuthUi;
-import com.prosilion.afterimage.controller.AfterimageEventApiNoAuthUi;
 import com.prosilion.afterimage.enums.AfterimageKindType;
 import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
 import com.prosilion.afterimage.service.MutedRelaysService;
@@ -24,7 +21,6 @@ import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.user.Identity;
 import com.prosilion.superconductor.autoconfigure.base.EventKindsAuth;
 import com.prosilion.superconductor.autoconfigure.base.EventKindsAuthCondition;
-import com.prosilion.superconductor.autoconfigure.base.EventKindsNoAuthCondition;
 import com.prosilion.superconductor.autoconfigure.base.condition.EventCurationActiveCondition;
 import com.prosilion.superconductor.autoconfigure.base.service.event.award.CacheBadgeAwardCanonicalEventService;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.CacheKindAddressTagService;
@@ -36,13 +32,10 @@ import com.prosilion.superconductor.autoconfigure.curation.service.event.definit
 import com.prosilion.superconductor.autoconfigure.curation.service.event.formula.CacheCuratedFormulaEventService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheKindAddressTagServiceIF;
-import com.prosilion.superconductor.base.controller.ReqApiUiIF;
 import com.prosilion.superconductor.base.service.event.CacheBadgeDefinitionGenericEventServiceIF;
 import com.prosilion.superconductor.base.service.event.CacheFormulaEventServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.auth.EventKindsAuthIF;
-import com.prosilion.superconductor.base.service.event.auth.ReqAuthCondition;
-import com.prosilion.superconductor.base.service.event.auth.ReqNoAuthCondition;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.KindTypeIF;
 import com.prosilion.superconductor.base.service.request.ReqServiceIF;
 import lombok.NonNull;
@@ -268,35 +261,5 @@ public abstract class AfterimageBaseConfig {
   @Conditional(EventKindsAuthCondition.class)
   EventKindsAuthIF EventKindsAuth(@Value("#{'${superconductor.auth.event.kinds}'.split(',')}") List<String> authEventKinds) {
     return new EventKindsAuth(authEventKinds.stream().map(Kind::valueOf).toList());
-  }
-
-//  @Bean
-//  @Conditional(EventKindsAuthCondition.class)
-//  EventApiUiIF eventApiAuthUiIF() {
-//    return new EventApiAuthUi();
-//  }
-//
-//  @Bean
-//  @Conditional(EventKindsNoAuthCondition.class)
-//  EventApiUiIF eventApiNoAuthUiIF() {
-//    return new EventApiNoAuthUi();
-//  }
-
-  @Bean
-  @Conditional(EventKindsNoAuthCondition.class)
-  AfterimageEventApiNoAuthUi afterimageEventApiNoAuthUiIF() {
-    return new AfterimageEventApiNoAuthUi();
-  }
-
-  @Bean
-  @Conditional(ReqAuthCondition.class)
-  ReqApiUiIF reqApiAuthUiIF() {
-    return new ReqApiAuthUi();
-  }
-
-  @Bean
-  @Conditional(ReqNoAuthCondition.class)
-  ReqApiNoAuthUi reqApiNoAuthUiIF() {
-    return new ReqApiNoAuthUi();
   }
 }

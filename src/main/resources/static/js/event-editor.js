@@ -60,12 +60,43 @@
     });
   }
 
+  function formulaCard(event, curated) {
+    const addressTag = event.tags.find(tag => tag[0] === "a");
+    const [, creator, identifier] = addressTag?.[1]?.match(/^[^:]+:([^:]+):(.*)$/) || [];
+    const fields = curated ? [
+      ["Curated Formula", event.content],
+      ["Formula Creator PubKey", creator || "unknown"],
+      ["Formula Event Id", event.tags.find(tag => tag[0] === "e")?.[1] || "unknown"],
+      ["Source Relay", event.tags.find(tag => tag[0] === "r")?.[1] || "unknown"]
+    ] : [
+      ["Formula Creator PubKey", event.pubkey],
+      ["Defn Creator PubKey", creator || "unknown"],
+      ["Badge Defn UUID", identifier ?? "unknown"],
+      ["Formula", event.content],
+      ["Source Relay", addressTag?.[2] || "unknown"]
+    ];
+    return {heading: curated ? identifier : undefined, summary: eventSummary(fields)};
+  }
+
+  function eventSummary(fields) {
+    const summary = element("dl");
+    summary.className = "event-summary";
+    for (const [label, value] of fields) {
+      summary.append(element("dt", `${label}:`), element("dd", value));
+    }
+    return summary;
+  }
+
   function render(target, candidates, choices, retain = new Set()) {
+    const cardResource = choices ? dependency : resource;
     target.replaceChildren();
     if (!candidates.length) target.append(element("p", "No events found."));
     for (const candidate of candidates) {
       const {event, relayUrl, local, locallyCurated} = candidate;
-      const summary = event.tags.find(tag => tag[0] === "d")?.[1] || event.id;
+      const card = cardResource === "formulas" || cardResource === "curated-formulas"
+        ? formulaCard(event, cardResource === "curated-formulas")
+        : null;
+      const heading = card?.heading || event.tags.find(tag => tag[0] === "d")?.[1] || event.id;
       const row = element("div");
       row.className = "well well-sm";
       const selection = {id: event.id, relayUrl: local ? null : relayUrl};
@@ -77,12 +108,19 @@
         input.value = event.id;
         input.checked = retain.has(event.id);
         input.selection = selection;
-        label.append(input, document.createTextNode(` ${summary}`));
+        label.append(input, document.createTextNode(` ${heading}`));
         row.append(label);
       } else {
-        row.append(element("strong", summary));
+        row.append(element("strong", heading));
       }
-      row.append(element("p", relayUrl ? `${local ? "Local" : "Remote"}: ${relayUrl}` : "Local"));
+      if (card) {
+        row.append(card.summary);
+      } else if (type === "reputation" && !choices) {
+        const creator = event.tags.find(tag => tag[0] === "p")?.[1] || "unknown";
+        row.append(eventSummary([["Rep Defn Creator PubKey", creator]]));
+      } else {
+        row.append(element("p", relayUrl ? `${local ? "Local" : "Remote"}: ${relayUrl}` : "Local"));
+      }
       if (choices && type === "reputation" && !locallyCurated) {
         const button = element("button", "Curate locally");
         button.type = "button";

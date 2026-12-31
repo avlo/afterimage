@@ -1,0 +1,10 @@
+.event-summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5em;
+    margin: 0.25em 0 0.5em;
+}
+
+.event-summary dd {
+    overflow-wrap: anywhere;
+}

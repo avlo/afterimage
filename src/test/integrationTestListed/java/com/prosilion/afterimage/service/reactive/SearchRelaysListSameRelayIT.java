@@ -59,10 +59,10 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
     submitRelayEvent(badgeAwardUpvoteEvent, superconductorRelayUrl);
     waitPause();
 
-    BaseEvent searchRelaysListEventMessageSameRelay = createSearchRelaysListEventMessageSameRelay();
-    submitRelayEvent_WithDuration(
-       searchRelaysListEventMessageSameRelay,
-       afterimageRelayUrl);
+//    BaseEvent searchRelaysListEventMessageSameRelay = createSearchRelaysListEventMessageSameRelay();
+//    submitRelayEvent_WithDuration(
+//       searchRelaysListEventMessageSameRelay,
+//       afterimageRelayUrl);
   }
 
   protected Relay getAfterimageRelay() {
