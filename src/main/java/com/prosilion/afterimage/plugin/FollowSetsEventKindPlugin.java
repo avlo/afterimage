@@ -17,6 +17,7 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.afterimage.service.CacheBadgeDefinitionReputationEventServiceIF;
 import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
@@ -71,7 +72,8 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   }
 
   public Optional<GenericEventRecord> processIncomingCuratedBadgeAwardCanonicalEvent(
-     @NonNull CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, @NonNull Relay fromRelay) {
+     @NonNull CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent, @NonNull Relay fromRelay)
+     throws NostrCheckedException {
 
     List<BadgeSetsEvent> badgeSetsEventListByMatchingCuratedBadgeAwardCanonicalEvent =
        cacheBadgeDefinitionReputationEventServiceIF.findByMatching(curatedBadgeAwardCanonicalEvent).stream()
@@ -89,7 +91,8 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingFollowSetsEvent, @NonNull Relay fromRelay) {
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingFollowSetsEvent, @NonNull Relay fromRelay)
+     throws NostrCheckedException {
     log.info("processing incoming FollowSetsEvent\n{}", incomingFollowSetsEvent.createPrettyPrintJson());
     if (cacheServiceIF.getEventByEventId(incomingFollowSetsEvent.getId()).isPresent()) {
       log.info("FollowSetsEvent already exists, just return it");
@@ -100,21 +103,22 @@ public class FollowSetsEventKindPlugin extends PublishingEventKindPlugin {
     return recipientUpdateLock.withRecipient(
        recipient.getPublicKey(),
        () -> {
-         List<BadgeSetsEvent> matchedBadgeSetsEventList = incomingFollowSetsEvent.getTypeSpecificTags(AddressTag.class).stream()
-            .map((AddressTag address) -> cacheBadgeSetsEventServiceIF.getByExpanded(address)
-               .orElseThrow(() -> new NostrException("Could not resolve BadgeSets " + address)))
-            .toList();
+         List<BadgeSetsEvent> matchedBadgeSetsEventList = new ArrayList<>();
+         for (AddressTag address : incomingFollowSetsEvent.getTypeSpecificTags(AddressTag.class)) {
+           matchedBadgeSetsEventList.add(cacheBadgeSetsEventServiceIF.getByExpanded(address)
+              .orElseThrow(() -> new NostrException("Could not resolve BadgeSets " + address)));
+         }
          if (matchedBadgeSetsEventList.isEmpty()) {
            throw new NostrException("FollowSets " + incomingFollowSetsEvent.getId() + " has no badge sets");
          }
-         return mergeAndCommit(recipient, matchedBadgeSetsEventList, fromRelay);
+         return mergeAndCommit(recipient, List.copyOf(matchedBadgeSetsEventList), fromRelay);
        });
   }
 
   private Optional<GenericEventRecord> mergeAndCommit(
      PubKeyTag recipient,
      List<BadgeSetsEvent> matchedBadgeSetsEventList,
-     Relay fromRelay) {
+     Relay fromRelay) throws NostrCheckedException {
     Optional<FollowSetsEvent> current = cacheFollowSetsEventServiceIF.getBy(recipient).stream()
        .max(Comparator.comparing(BaseEvent::getCreatedAt));
     FollowSetsMerge update = mergeByBadgeDefinition(current, matchedBadgeSetsEventList, recipient.getPublicKey());

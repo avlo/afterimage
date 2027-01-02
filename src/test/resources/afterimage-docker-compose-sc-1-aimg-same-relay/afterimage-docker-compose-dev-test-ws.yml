@@ -3,8 +3,6 @@ services:
   superconductor-db:
     image: "redis:8.0.0"
     hostname: superconductor-db
-    ports:
-      - "6379:6379"
     networks:
       - afterimage_net
     healthcheck:

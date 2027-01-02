@@ -8,6 +8,7 @@ import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.RelaySetsEvent;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
+import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
@@ -81,7 +82,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
      @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
      @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrlThree,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlLocal = afterimageRelayUrl;
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
@@ -90,8 +91,9 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     setupBadgeDefinitionEvents(badgeDefinitionGenericEventList, superconductorRelayUrlTwo);
     setupFormulaEvents(formulaEventList, afterimageRelayUrlLocal);
 
-    createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo).forEach(event ->
-       submitRelayEvent_WithDuration(event, afterimageRelayUrlLocal));
+    for (BadgeDefinitionReputationEvent event : createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo)) {
+      submitRelayEvent_WithDuration(event, afterimageRelayUrlLocal);
+    }
     waitPause();
 
 //  at this point, aImg2 is aware of sc1
@@ -111,7 +113,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
   }
 
   @Test
-  void testFollowSetsEvent() throws InterruptedException {
+  void testFollowSetsEvent() throws InterruptedException, NostrCheckedException {
     waitPause();
     submitSCEvent(
        createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY),
@@ -269,7 +271,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     return events;
   }
 
-  private synchronized void createEventUpvote() throws InterruptedException {
+  private synchronized void createEventUpvote() throws InterruptedException, NostrCheckedException {
     List<BadgeAwardCanonicalEvent> badgeAwardUpvoteEvents = IntStream.range(0, countUpVote).mapToObj(index ->
           createUpvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
        .toList();
@@ -281,7 +283,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     log.debug("passed createEventUpvote");
   }
 
-  private synchronized void createEventDownvote() throws InterruptedException {
+  private synchronized void createEventDownvote() throws InterruptedException, NostrCheckedException {
     List<BadgeAwardCanonicalEvent> badgeAwardDownvoteEvents = IntStream.range(0, countDownVote).mapToObj(index ->
           createDownvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
        .toList();
@@ -297,26 +299,23 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
      List<BadgeAwardCanonicalEvent> badgeAwardCanonicalEvents,
      int scRelayExpectedCount,
      int scRelayTwoExpectedCount,
-     String name) throws InterruptedException {
+     String name) throws InterruptedException, NostrCheckedException {
     long distinctCount = badgeAwardCanonicalEvents.stream().map(BaseEvent::getCreatedAt).distinct().count();
 
     if (badgeAwardCanonicalEvents.size() != distinctCount)
       throw new RuntimeException("badgeAwardCanonicalEvents getCreatedAt distinct shat the bed");
 
-    var ref = new Object() {
-      int index = 0;
-    };
-
-    badgeAwardCanonicalEvents.forEach(badgeAwardCanonicalEvent -> {
+    int index = 0;
+    for (BadgeAwardCanonicalEvent badgeAwardCanonicalEvent : badgeAwardCanonicalEvents) {
       awaitBoolean(
          submitRelayEventAwait_WithDuration(
-            badgeAwardCanonicalEvent, ref.index % 2 == 0 ? superconductorRelayUrl : superconductorRelayUrlTwo));
-      final String repeat = StringUtils.repeat(String.valueOf(ref.index), 200).concat("\n");
-      ref.index++;
+            badgeAwardCanonicalEvent, index % 2 == 0 ? superconductorRelayUrl : superconductorRelayUrlTwo));
+      final String repeat = StringUtils.repeat(String.valueOf(index), 200).concat("\n");
+      index++;
       System.out.printf(repeat);
       System.out.printf(repeat);
       System.out.printf(repeat);
-    });
+    }
 
     waitPause();
     List<EventIF> sanityCheckSuperconductorRelayUrlEvents = getEventIFs(
@@ -347,7 +346,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     log.debug("{} correct scRelayTwoExpectedCount: [{}], ", name, scRelayTwoExpectedCount);
   }
 
-  private void awaitBoolean(OkMessage okMessage) {
+  private void awaitBoolean(OkMessage okMessage) throws NostrCheckedException {
     CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
           assertTrue(okMessage::getFlag)
        , executorService);
@@ -379,7 +378,7 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
        "Search Relays List sent from aImg IT 5556");
   }
 
-  private void await(int count, Consumer<Integer> consumer) {
+  private void await(int count, Consumer<Integer> consumer) throws NostrCheckedException {
     CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
           IntStream.range(0, count).forEach(value ->
              assertAll(() -> consumer.accept(value)))
@@ -392,11 +391,11 @@ public class RelaySetsTwoScTwoThenRelaySetsThreeIT extends AbstractDockerRelayIT
     assertFalse(voidCompletableFuture.isCompletedExceptionally());
   }
 
-  private void soutX() {
+  private void soutX() throws NostrCheckedException {
     await(1000, (integer) -> System.out.println("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"));
   }
 
-  private void soutY() {
+  private void soutY() throws NostrCheckedException {
     await(20, (integer) -> System.out.println("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY"));
   }
 

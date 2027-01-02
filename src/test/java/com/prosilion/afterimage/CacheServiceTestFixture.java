@@ -4,6 +4,7 @@ import com.prosilion.afterimage.service.BaseTestFixtures;
 import com.prosilion.nostr.event.BaseEvent;
 import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.RemoteAbstractTagService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,7 +56,7 @@ public abstract class CacheServiceTestFixture<T extends BaseEvent> extends BaseT
        .getEventByEventId(remoteEvent.getId());
   }
 
-  protected <U extends BaseEvent> void mockRemoteGetEventByEventId(U remoteEvent) {
+  protected <U extends BaseEvent> void mockRemoteGetEventByEventId(U remoteEvent) throws NostrCheckedException {
     doReturn(List.of(remoteEvent.getGenericEventRecord()))
        .when(remoteAbstractTagService)
        .sendRemoteReq(anyString(), any(Filters.class));

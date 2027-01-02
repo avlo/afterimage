@@ -13,6 +13,7 @@ import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -48,7 +49,7 @@ public class RelaySetsTwoScOneRelaysIT extends AbstractWithRelaysTagIT {
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
      @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlLocal = afterimageRelayUrl;
     this.cacheServiceIF = cacheServiceIF;
@@ -67,7 +68,7 @@ public class RelaySetsTwoScOneRelaysIT extends AbstractWithRelaysTagIT {
   }
 
   @Test
-  void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException {
+  void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException, NostrCheckedException {
     // aImg_2 sanity check
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, aImg_2_EventSubscriber_A);

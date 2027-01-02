@@ -11,6 +11,7 @@ import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -46,7 +47,7 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrl, cacheServiceIF);
     this.cacheServiceIF = cacheServiceIF;
 
@@ -65,7 +66,7 @@ public class SearchRelaysListThenSameSearchRelaysListLocalIT extends AbstractWit
   }
 
   @Test
-  void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException {
+  void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException, NostrCheckedException {
     RequestSubscriber<BaseMessage> subscriber_1 = new RequestSubscriber<>(DURATION_MINUTES_DEBUG);
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_1);
 

@@ -27,6 +27,7 @@ import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
@@ -91,7 +92,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull String superconductorRelayUrl,
      @NonNull String afterimageRelayUrl,
-     CacheServiceIF cacheServiceIF) {
+     CacheServiceIF cacheServiceIF) throws NostrCheckedException {
     super(afterimageInstanceIdentity);
     this.cacheServiceIF = cacheServiceIF;
 
@@ -109,27 +110,25 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     this.dbCuratedFormulaEventList = setupFormulaEvents(formulaEventList, afterimageRelayUrl);
 
 //  AIMG section
-    createBadgeDefinitionReputationEvents(afterimageRelayUrl).forEach(event ->
-       submitRelayEvent_WithDuration(event, afterimageRelayUrl));
+    for (BadgeDefinitionReputationEvent event : createBadgeDefinitionReputationEvents(afterimageRelayUrl)) {
+      submitRelayEvent_WithDuration(event, afterimageRelayUrl);
+    }
     log.debug("ctor finished");
   }
 
   protected void setupBadgeDefinitionEvents(
      List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList,
-     String scRelayUrl) {
+     String scRelayUrl) throws NostrCheckedException {
     List<BadgeDefinitionGenericEvent> eventList = EventAttributesMap.asEventList(badgeDefinitionGenericEventList);
-    eventList
-       .forEach(badgeDefinitionGenericEvent ->
-          assertTrue(
-             new NostrEventPublisher(scRelayUrl)
-                .send(
-                   new EventMessage(badgeDefinitionGenericEvent),
-                   DURATION_SECONDS_NORMAL).getFlag()));
+    for (BadgeDefinitionGenericEvent event : eventList) {
+      assertTrue(new NostrEventPublisher(scRelayUrl)
+         .send(new EventMessage(event), DURATION_SECONDS_NORMAL).getFlag());
+    }
 
 //    validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents();
   }
 
-  protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() {
+  protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() throws NostrCheckedException {
     List<EventIF> sanityCheckReturnedBadgeDefinitionEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -170,14 +169,11 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
 
   protected List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(
      List<EventAttributesMap<FormulaEvent>> formulaEvents,
-     String aImgUrl) {
-    formulaEvents.forEach(formulaEvent -> assertTrue(
-       new NostrEventPublisher(aImgUrl)
-          .send(
-             new EventMessage(formulaEvent.getEvent())
-             ,
-             DURATION_MINUTES_DEBUG
-          ).getFlag()));
+     String aImgUrl) throws NostrCheckedException {
+    for (EventAttributesMap<FormulaEvent> formulaEvent : formulaEvents) {
+      assertTrue(new NostrEventPublisher(aImgUrl)
+         .send(new EventMessage(formulaEvent.getEvent()), DURATION_MINUTES_DEBUG).getFlag());
+    }
 
     List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList(aImgUrl).stream()
        .map(curatedFormulaEvent ->
@@ -189,7 +185,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return list;
   }
 
-  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList(String aImgUrl) {
+  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList(String aImgUrl) throws NostrCheckedException {
     List<EventIF> sanityCheckReturnedCuratedFormulaEventIFs = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -215,7 +211,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
        new CuratedFormulaEvent(eventIF.asGenericEventRecord())).toList();
   }
 
-  protected EventIF submitSCEvent(BaseEvent event, String url) {
+  protected EventIF submitSCEvent(BaseEvent event, String url) throws NostrCheckedException {
 //  submit first Event to superconductor
     submitRelayEvent(event, url);
 //  sanity check event submissions processed by superconductor
@@ -238,7 +234,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return event;
   }
 
-  protected EventIF submitSCEventWithDuration_backup(BaseEvent event, String url, Filters filters) {
+  protected EventIF submitSCEventWithDuration_backup(BaseEvent event, String url, Filters filters) throws NostrCheckedException {
 //  submit first Event to superconductor
     submitRelayEvent(event, url);
 //  sanity check event submissions processed by superconductor
@@ -262,21 +258,21 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return upvoteEventIF;
   }
 
-  protected Boolean submitRelayEvent(EventIF event, String url) {
+  protected Boolean submitRelayEvent(EventIF event, String url) throws NostrCheckedException {
     Boolean flag = new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL).getFlag();
     assertEquals(true, flag);
     return flag;
   }
 
-  protected OkMessage submitRelayEventAwait(EventIF event, String url) {
+  protected OkMessage submitRelayEventAwait(EventIF event, String url) throws NostrCheckedException {
     return new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_SECONDS_NORMAL);
   }
 
-  protected OkMessage submitRelayEventAwait_WithDuration(EventIF event, String url) {
+  protected OkMessage submitRelayEventAwait_WithDuration(EventIF event, String url) throws NostrCheckedException {
     return new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG);
   }
 
-  protected void submitRelayEvent_WithDuration(EventIF event, String url) {
+  protected void submitRelayEvent_WithDuration(EventIF event, String url) throws NostrCheckedException {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), DURATION_MINUTES_DEBUG).getFlag());
   }
 
@@ -284,7 +280,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
     return new ReqMessage(subscriberId, filters);
   }
 
-  protected List<EventIF> submitAfterImageReq(PubKeyTag recipientPubKeyTag, String url) {
+  protected List<EventIF> submitAfterImageReq(PubKeyTag recipientPubKeyTag, String url) throws NostrCheckedException {
     log.debug("query Aimg for badgeAwardUpvoteEvent:");
     List<BaseMessage> subscriber = new NostrSingleRequestService().send(
        createAfterImageReqMessage(
@@ -440,7 +436,7 @@ public abstract class AbstractWithRelaysTagIT extends BaseTestFixtures {
   }
 
   protected List<EventIF> validateSpecificAfterimageRequestResults(
-     RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) {
+     RequestSubscriber<BaseMessage> subscriber, int expectedCount, int expectedScore) throws NostrCheckedException {
     return
        validateSpecificAfterimageRequestResults(
           getEventIFs(subscriber.getItems()),

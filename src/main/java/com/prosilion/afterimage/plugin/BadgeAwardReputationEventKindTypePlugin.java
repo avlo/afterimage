@@ -12,6 +12,7 @@ import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.EventKindTypePluginIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.PublishingEventKindTypePlugin;
@@ -49,7 +50,7 @@ public class BadgeAwardReputationEventKindTypePlugin extends PublishingEventKind
   public void scoreAddedVotes(
      FollowSetsEvent followSets,
      Map<AddressTag, List<CuratedBadgeAwardCanonicalEvent>> addedVotesByBadge,
-     Relay fromRelay) {
+     Relay fromRelay) throws NostrCheckedException {
 
     List<BadgeAwardReputationEvent> existing = cacheFollowSetsEventServiceIF.getBadgeAwardReputationEvents(followSets);
     for (BadgeSetsEvent badgeSets : followSets.getBadgeSetsEventList()) {

@@ -13,6 +13,7 @@ import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
@@ -36,7 +37,8 @@ public class SearchRelaysListEventKindPlugin extends AbstractRelayAnnouncementEv
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingSearchRelaysListEvent, @NonNull Relay relay) {
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingSearchRelaysListEvent, @NonNull Relay relay)
+     throws NostrCheckedException {
     log.debug("inside processIncomingEvent(incomingSearchRelaysListEvent):\n  {}", incomingSearchRelaysListEvent.createPrettyPrintJson());
 
     RelaysTag incomingSearchRelaysEventRelaysTag = incomingSearchRelaysListEvent.requireFirstTag(RelaysTag.class);

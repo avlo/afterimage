@@ -24,6 +24,7 @@ import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.ReferenceTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
@@ -87,7 +88,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
   public AbstractIT(
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull String superconductorRelayUrl,
-     @NonNull String afterimageRelayUrl) {
+     @NonNull String afterimageRelayUrl) throws NostrCheckedException {
     super(afterimageInstanceIdentity);
 
     log.debug("afterimageInstanceIdentity: [{}]", afterimageInstanceIdentity.getPublicKey());
@@ -114,7 +115,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
     log.debug("ctor finished");
   }
 
-  protected void submitPlusOneFormulaEventToImplSpecificRelay() {
+  protected void submitPlusOneFormulaEventToImplSpecificRelay() throws NostrCheckedException {
     submitSCEvent(
        plusOneFormulaEvent,
        superconductorRelayUrl,
@@ -123,7 +124,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
           awardUpvoteDefinitionEvent.asAddressableEventAddressTag()));
   }
 
-  protected void submitDownvoteFormulaEventToImplSpecificRelay() {
+  protected void submitDownvoteFormulaEventToImplSpecificRelay() throws NostrCheckedException {
     submitSCEvent(
        minusOneFormulaEvent,
        superconductorRelayUrl,
@@ -132,7 +133,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
           awardDownvoteDefinitionEvent.asAddressableEventAddressTag()));
   }
 
-  protected EventIF submitSCEvent(BaseEvent event, String url, Filters filters) {
+  protected EventIF submitSCEvent(BaseEvent event, String url, Filters filters) throws NostrCheckedException {
 //  submit first Event to superconductor
     submitRelayEvent(event, url);
 //  sanity check event submissions processed by superconductor
@@ -155,7 +156,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
     return event;
   }
 
-  protected EventIF submitSCEventWithDuration_backup(BaseEvent event, String url, Filters filters) {
+  protected EventIF submitSCEventWithDuration_backup(BaseEvent event, String url, Filters filters) throws NostrCheckedException {
 //  submit first Event to superconductor
     submitRelayEvent(event, url);
 //  sanity check event submissions processed by superconductor
@@ -180,21 +181,21 @@ public abstract class AbstractIT extends BaseTestFixtures {
     return upvoteEventIF;
   }
 
-  protected void submitRelayEvent(EventIF event, String url) {
+  protected void submitRelayEvent(EventIF event, String url) throws NostrCheckedException {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord())).getFlag());
   }
 
-  protected void submitRelayEventWithDuration_backup(EventIF event, String url) {
+  protected void submitRelayEventWithDuration_backup(EventIF event, String url) throws NostrCheckedException {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()), Duration.ofMinutes(30)).getFlag());
 //    TimeUnit.MILLISECONDS.sleep(Duration.ofSeconds(10).toMillis());
   }
 
-  protected void submitAimgEvent(EventIF eventIF) {
+  protected void submitAimgEvent(EventIF eventIF) throws NostrCheckedException {
     submitRelayEventWithDuration_backup(eventIF, afterimageRelayUrl);
 //    TimeUnit.MILLISECONDS.sleep(1000);
   }
 
-  protected void submitAimgEventWithDuration_backup(EventIF eventIF) {
+  protected void submitAimgEventWithDuration_backup(EventIF eventIF) throws NostrCheckedException {
     submitRelayEventWithDuration_backup(eventIF, afterimageRelayUrl);
   }
 
@@ -202,7 +203,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
     return new ReqMessage(subscriberId, filters);
   }
 
-  protected List<EventIF> submitAfterImageReq(PubKeyTag recipientPubKeyTag, String url) {
+  protected List<EventIF> submitAfterImageReq(PubKeyTag recipientPubKeyTag, String url) throws NostrCheckedException {
     log.debug("query Aimg for badgeAwardUpvoteEvent:");
     List<BaseMessage> subscriber = new NostrSingleRequestService().send(
        createAfterImageReqMessage(
@@ -370,7 +371,7 @@ public abstract class AbstractIT extends BaseTestFixtures {
     return equals;
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, String expectedScore) {
+  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, String expectedScore) throws NostrCheckedException {
     return validateSpecificAfterimageRequestResults(
        getGenericEvents(
           subscriber.getItems()),

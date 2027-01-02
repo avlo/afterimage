@@ -8,6 +8,7 @@ import com.prosilion.nostr.event.EventIF;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -38,13 +39,13 @@ public class SuperconductorSingleEventFollowedByDuplicateSearchRelayEventIT exte
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull CacheServiceIF cacheServiceIF) throws NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrl, cacheServiceIF);
     this.superconductorRelay = new Relay(superconductorRelayUrl);
   }
 
   @Test
-  void superconductorSingleEventThenAfterimageReq() throws NostrException {
+  void superconductorSingleEventThenAfterimageReq() throws NostrException, NostrCheckedException {
     BadgeAwardCanonicalEvent upvoteEvent = createUpvoteEventForCanonicalRecipient(superconductorRelay);
 
     EventIF simulateIncomingUpvoteEvent = submitSCEvent(

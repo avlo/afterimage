@@ -22,6 +22,7 @@ import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.ReferenceTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.reactive.NostrSingleRequestService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -34,7 +35,6 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import java.util.Collection;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import static com.prosilion.nostr.util.Util.generateRandomHex64String;
 import static com.prosilion.superconductor.base.service.event.plugin.kind.type.SuperconductorKindType.BADGE_DEFINITION_REPUTATION_EXTERNAL_IDENTITY_TAG;
@@ -64,7 +64,7 @@ public abstract class BaseCacheFollowSetsEventServiceIT extends BaseIntegrationT
      @NonNull BadgeSetsEventKindPlugin badgeSetsEventKindPlugin,
      @NonNull DeleteEventServiceIF deleteEventServiceIF,
      @NonNull @Qualifier("eventService") EventServiceIF eventServiceIF,
-     @NonNull @Qualifier("cacheFollowSetsEventService") CacheFollowSetsEventServiceIF cacheFollowSetsEventService) {
+     @NonNull @Qualifier("cacheFollowSetsEventService") CacheFollowSetsEventServiceIF cacheFollowSetsEventService) throws NostrCheckedException {
     super(afterimageInstanceIdentity);
     this.badgeSetsEventKindPlugin = badgeSetsEventKindPlugin;
     this.cacheServiceIF = cacheServiceIF;
@@ -129,7 +129,7 @@ public abstract class BaseCacheFollowSetsEventServiceIT extends BaseIntegrationT
   }
 
   @Test
-  public void testSimulateIncomingBadgeAwardUpvoteEvent() {
+  public void testSimulateIncomingBadgeAwardUpvoteEvent() throws NostrCheckedException {
     FollowSetsEvent followSetsEvent_1 = new FollowSetsEvent(
        afterimageInstanceIdentity,
        dbSynchedBadgeSetsEvent_1,
@@ -177,7 +177,7 @@ public abstract class BaseCacheFollowSetsEventServiceIT extends BaseIntegrationT
     validateDbUpdatedFollowSetsEvent(followSetsEvent_2, "2");
   }
 
-  private void validateDbUpdatedFollowSetsEvent(FollowSetsEvent followSetsEvent, String excpectedScore) {
+  private void validateDbUpdatedFollowSetsEvent(FollowSetsEvent followSetsEvent, String excpectedScore) throws NostrCheckedException {
     FollowSetsEvent dbFollowSetsEventByEventId = cacheFollowSetsEventService.getBy(new PubKeyTag(followSetsEvent.getAwardRecipientPublicKey())).getFirst();
 
     assertEquals(recipient.getPublicKey(), dbFollowSetsEventByEventId.getAwardRecipientPublicKey());
@@ -209,9 +209,14 @@ public abstract class BaseCacheFollowSetsEventServiceIT extends BaseIntegrationT
     log.debug("  {}", returnedEventIFs);
     assertTrue(returnedEventIFs.stream().map(EventIF::getKind).toList().contains(Kind.FOLLOW_SETS));
 
-    assertTrue(returnedEventIFs.stream().map(cacheFollowSetsEventService::materialize)
-       .flatMap(Optional::stream)
-       .anyMatch(dbFollowSetsEventByEventId::equals));
+    boolean found = false;
+    for (EventIF event : returnedEventIFs) {
+      if (cacheFollowSetsEventService.materialize(event).filter(dbFollowSetsEventByEventId::equals).isPresent()) {
+        found = true;
+        break;
+      }
+    }
+    assertTrue(found);
     log.debug("done");
 
     List<EventIF> returnedReputationEvents = getEventIFs(

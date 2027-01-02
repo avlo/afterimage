@@ -14,6 +14,7 @@ import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.ReferenceTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedBadgeAwardCanonicalEventServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheKindAddressTagServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheReferenceAddressTagServiceIF;
@@ -145,14 +146,14 @@ public class CacheBadgeSetsEventServiceTest extends CacheServiceTestFixture<Badg
   }
 
   @Test
-  void testGetEventByEventId() {
+  void testGetEventByEventId() throws NostrCheckedException {
     CacheBadgeSetsEventService cacheBadgeSetsEventService = createService();
     Optional<BadgeSetsEvent> actual = cacheBadgeSetsEventService.getEvent(eventId, relay);
     assertTrue(actual.isEmpty());
   }
 
   @Test
-  void testGetByPubKeyTagAndIdentifierTagReturnsEmptyOptional() {
+  void testGetByPubKeyTagAndIdentifierTagReturnsEmptyOptional() throws NostrCheckedException {
     PubKeyTag pubKeyTag = new PubKeyTag(event.getPublicKey());
     IdentifierTag identifierTag = new IdentifierTag("missing");
     doReturn(List.of())

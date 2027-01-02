@@ -4,12 +4,17 @@ import com.prosilion.nostr.user.PublicKey;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.function.Supplier;
 
 public final class RecipientUpdateLock {
   private final ConcurrentHashMap<String, Entry> entries = new ConcurrentHashMap<>();
 
-  public <T> T withRecipient(PublicKey recipient, Supplier<T> update) {
+  @FunctionalInterface
+  public interface RecipientUpdate<T, E extends Exception> {
+    T get() throws E;
+  }
+
+  public <T, E extends Exception> T withRecipient(
+     PublicKey recipient, RecipientUpdate<T, E> update) throws E {
     String key = recipient.toHexString();
     Entry entry = entries.compute(key, (ignored, current) -> {
       Entry retained = current == null ? new Entry() : current;

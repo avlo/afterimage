@@ -15,6 +15,7 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheKindAddressTagServiceIF;
@@ -61,7 +62,7 @@ public class CacheFollowSetsEventServiceIT extends BaseCacheFollowSetsEventServi
      @NonNull BadgeSetsEventKindPlugin badgeSetsEventKindPlugin,
      @NonNull DeleteEventServiceIF deleteEventServiceIF,
      @NonNull @Qualifier("eventService") EventServiceIF eventServiceIF,
-     @NonNull @Qualifier("cacheFollowSetsEventService") CacheFollowSetsEventServiceIF cacheFollowSetsEventServiceIF) {
+     @NonNull @Qualifier("cacheFollowSetsEventService") CacheFollowSetsEventServiceIF cacheFollowSetsEventServiceIF) throws NostrCheckedException {
     super(relayUrl, afterimageInstanceIdentity, cacheServiceIF, badgeSetsEventKindPlugin, deleteEventServiceIF, eventServiceIF, cacheFollowSetsEventServiceIF);
     this.cacheFollowSetsEventServiceIF = cacheFollowSetsEventServiceIF;
     this.eventServiceIF = eventServiceIF;
@@ -139,7 +140,7 @@ public class CacheFollowSetsEventServiceIT extends BaseCacheFollowSetsEventServi
   }
 
   @Test
-  void testGetByPubKeyTag() {
+  void testGetByPubKeyTag() throws NostrCheckedException {
     FollowSetsEvent followSetsEvent = new FollowSetsEvent(
        afterimageInstanceIdentity,
        dbSynchedBadgeSetsEvent_1,
@@ -151,7 +152,7 @@ public class CacheFollowSetsEventServiceIT extends BaseCacheFollowSetsEventServi
   }
 
   @Test
-  void testGetByAddressTag() {
+  void testGetByAddressTag() throws NostrCheckedException {
     FollowSetsEvent followSetsEvent = new FollowSetsEvent(
        afterimageInstanceIdentity,
        dbSynchedBadgeSetsEvent_1,

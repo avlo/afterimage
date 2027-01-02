@@ -14,6 +14,7 @@ import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.afterimage.service.CacheBadgeSetsEventServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
@@ -51,7 +52,7 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingBadgeSetsEvent, @NonNull Relay fromRelay) {
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingBadgeSetsEvent, @NonNull Relay fromRelay) throws NostrCheckedException {
     log.info("processing incoming badgeSetsEvent\n{}", incomingBadgeSetsEvent.createPrettyPrintJson());
 
     Optional<RelayTag> eventRelayTag = incomingBadgeSetsEvent.findFirstTag(RelayTag.class);
@@ -121,7 +122,7 @@ public class BadgeSetsEventKindPlugin extends NonPublishingEventKindPlugin {
     return awards;
   }
 
-  GenericEventRecord persistMerged(BadgeSetsEvent badgeSets, Relay fromRelay) {
+  GenericEventRecord persistMerged(BadgeSetsEvent badgeSets, Relay fromRelay) throws NostrCheckedException {
     return super.processIncomingEvent(badgeSets, fromRelay)
        .orElseThrow(() -> new NostrException("Could not save merged BadgeSets " + badgeSets.getId()));
   }

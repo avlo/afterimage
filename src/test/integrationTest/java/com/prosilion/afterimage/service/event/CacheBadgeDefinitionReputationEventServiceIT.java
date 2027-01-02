@@ -18,6 +18,7 @@ import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.ReferenceTag;
 import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedBadgeDefinitionGenericEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedFormulaEventServiceIF;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.formula.CacheCuratedFormulaEventService;
@@ -73,7 +74,7 @@ public class CacheBadgeDefinitionReputationEventServiceIT extends BaseIntegratio
      @NonNull CacheServiceIF cacheServiceIF,
      @NonNull @Qualifier("eventService") EventServiceIF eventServiceIF,
      @NonNull @Qualifier("cacheBadgeDefinitionReputationEventService") CacheBadgeDefinitionReputationEventService cacheBadgeDefinitionReputationEventService,
-     @NonNull @Qualifier("cacheCuratedFormulaEventService") CacheCuratedFormulaEventService cacheCuratedFormulaEventService) {
+     @NonNull @Qualifier("cacheCuratedFormulaEventService") CacheCuratedFormulaEventService cacheCuratedFormulaEventService) throws NostrCheckedException {
     super(afterimageInstanceIdentity);
     this.eventServiceIF = eventServiceIF;
     this.cacheServiceIF = cacheServiceIF;
@@ -136,7 +137,7 @@ public class CacheBadgeDefinitionReputationEventServiceIT extends BaseIntegratio
   }
 
   @Test
-  public void testSaveBadgeDefinitionReputationEventUpvote() {
+  public void testSaveBadgeDefinitionReputationEventUpvote() throws NostrCheckedException {
     BadgeDefinitionReputationEvent badgeDefinitionReputationEventPlusOneFormula = new BadgeDefinitionReputationEvent(
        afterimageInstanceIdentity,
        repDefnCreator.getPublicKey(),
@@ -297,7 +298,7 @@ public class CacheBadgeDefinitionReputationEventServiceIT extends BaseIntegratio
   }
 
   @Test
-  void testGetByDirectAddressTag() {
+  void testGetByDirectAddressTag() throws NostrCheckedException {
     BadgeDefinitionReputationEvent expected = new BadgeDefinitionReputationEvent(
        repDefnCreator,
        afterimageInstanceIdentity.getPublicKey(),
@@ -315,7 +316,7 @@ public class CacheBadgeDefinitionReputationEventServiceIT extends BaseIntegratio
   }
 
   @Test
-  public void testGetByPubKeyTagIdentifierTag() {
+  public void testGetByPubKeyTagIdentifierTag() throws NostrCheckedException {
     BadgeDefinitionReputationEvent expected = new BadgeDefinitionReputationEvent(
        afterimageInstanceIdentity,
        repDefnCreator.getPublicKey(),

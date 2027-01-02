@@ -1,6 +1,7 @@
 package com.prosilion.afterimage.supplier;
 
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import io.github.tobi.laa.spring.boot.embedded.redis.RedisFlushAll;
 import io.github.tobi.laa.spring.boot.embedded.redis.standalone.EmbeddedRedisStandalone;
@@ -28,7 +29,7 @@ public class BadgeAwardReputationEventMessageSupplierLocalListIT extends Abstrac
   public BadgeAwardReputationEventMessageSupplierLocalListIT(
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull Identity superconductorInstanceIdentity,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull CacheServiceIF cacheServiceIF) throws NostrCheckedException {
     super(superconductorInstanceIdentity, superconductorRelayUrl, superconductorRelayUrl, cacheServiceIF);
   }
 }

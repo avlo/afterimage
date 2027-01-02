@@ -11,6 +11,7 @@ import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.extern.slf4j.Slf4j;
@@ -33,7 +34,7 @@ public class AbstractDockerRelayIT extends AbstractWithRelaysTagIT {
      Identity afterimageInstanceIdentity,
      String superconductorRelayUrl,
      String afterimageRelayUrlTwo,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.superconductorRelayUrl = superconductorRelayUrl;
     this.afterimageRelayUrlTwo = afterimageRelayUrlTwo;

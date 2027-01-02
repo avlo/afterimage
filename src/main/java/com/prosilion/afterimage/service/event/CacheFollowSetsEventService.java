@@ -15,13 +15,17 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelayTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheKindAddressTagServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheReferenceEventTagServiceIF;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -47,7 +51,7 @@ public class CacheFollowSetsEventService implements CacheFollowSetsEventServiceI
 
   //  TODO: duplicate in @CacheFormulaEventService, consolidate
   @Override
-  public Optional<FollowSetsEvent> materialize(@NonNull EventIF incomingFollowSetsEvent) {
+  public Optional<FollowSetsEvent> materialize(@NonNull EventIF incomingFollowSetsEvent) throws NostrCheckedException {
     log.debug("materialize incomingFollowSetsEvent:\n  {}", incomingFollowSetsEvent.createPrettyPrintJson());
     GenericEventRecord genericEventRecord = incomingFollowSetsEvent.asGenericEventRecord();
 
@@ -60,17 +64,18 @@ public class CacheFollowSetsEventService implements CacheFollowSetsEventServiceI
     return Optional.of(value);
   }
 
-  private List<BadgeSetsEvent> getBadgeSetsEvents(GenericEventRecord genericEventRecord) {
+  private List<BadgeSetsEvent> getBadgeSetsEvents(GenericEventRecord genericEventRecord) throws NostrCheckedException {
     log.debug("... getBadgeSetsEvents for genericEventRecord ...");
     List<AddressTag> addressTagList = genericEventRecord.getTypeSpecificTags(AddressTag.class);
     PubKeyTag recipient = genericEventRecord.getTypeSpecificTags(PubKeyTag.class).getFirst();
     if (addressTagList.isEmpty())
       throw new NostrException(String.format("FollowSetsEvent requires at least one AddressTag:%n%s", genericEventRecord.createPrettyPrintJson()));
 
-    List<BadgeSetsEvent> badgeSetsEvents = addressTagList.stream()
-       .map(addressTag ->
-          getBadgeSetsEvent(recipient, addressTag.getIdentifierTag()))
-       .flatMap(Optional::stream).toList();
+    List<BadgeSetsEvent> badgeSetsEvents = new ArrayList<>();
+    for (AddressTag addressTag : addressTagList) {
+      getBadgeSetsEvent(recipient, addressTag.getIdentifierTag())
+         .ifPresent(badgeSetsEvents::add);
+    }
 
     if (badgeSetsEvents.isEmpty() || addressTagList.size() != badgeSetsEvents.size()) {
       log.debug("addressTagList.size != badgeSetsEvent.size");
@@ -79,10 +84,10 @@ public class CacheFollowSetsEventService implements CacheFollowSetsEventServiceI
       throw new NostrException(
          String.format("addressTagList.size [%d] != badgeSetsEvent.size [%d]", addressTagList.size(), badgeSetsEvents.size()));
     }
-    return badgeSetsEvents;
+    return List.copyOf(badgeSetsEvents);
   }
 
-  private Optional<BadgeSetsEvent> getBadgeSetsEvent(PubKeyTag recipient, IdentifierTag identifierTag) {
+  private Optional<BadgeSetsEvent> getBadgeSetsEvent(PubKeyTag recipient, IdentifierTag identifierTag) throws NostrCheckedException {
     log.debug("calling cacheBadgeSetsEventServiceIF.getBy(recipient, identifierTag):  [{}], [{}] ...", recipient.getPublicKey().toHexString(), identifierTag);
     Optional<BadgeSetsEvent> event = cacheBadgeSetsEventServiceIF.getBy(recipient, identifierTag);
     log.debug("returning BadgeSetsEvent:\n{}",
@@ -91,44 +96,39 @@ public class CacheFollowSetsEventService implements CacheFollowSetsEventServiceI
   }
 
   @Override
-  public Optional<FollowSetsEvent> getEvent(@NonNull String eventId, @NonNull Relay relay) {
+  public Optional<FollowSetsEvent> getEvent(@NonNull String eventId, @NonNull Relay relay) throws NostrCheckedException {
     log.debug("inside getEvent(eventId, relay), calling cacheReferenceEventTagServiceIF.getEvent(eventId, relay): [{}], [{}]", eventId, relay.getUrl());
-    Optional<FollowSetsEvent> followSetsEvent = cacheReferenceEventTagServiceIF.getEvent(eventId, relay).flatMap(this::materialize);
+    var event = cacheReferenceEventTagServiceIF.getEvent(eventId, relay);
+    Optional<FollowSetsEvent> followSetsEvent = event.isPresent() ? materialize(event.get()) : Optional.empty();
     log.debug("returning followSetsEvent:\n  {}", followSetsEvent.map(FollowSetsEvent::createPrettyPrintJson).orElse("EMPTY OPTIONAL"));
     return followSetsEvent;
   }
 
   @Override
-  public List<BadgeAwardReputationEvent> getBadgeAwardReputationEvents(@NonNull FollowSetsEvent followSetsEvent) {
+  public List<BadgeAwardReputationEvent> getBadgeAwardReputationEvents(@NonNull FollowSetsEvent followSetsEvent) throws NostrCheckedException {
     PubKeyTag awardRecipient = new PubKeyTag(followSetsEvent.getAwardRecipientPublicKey());
-    return followSetsEvent.getBadgeSetsEventList().stream()
-       .flatMap(badgeSetsEvent ->
-          cacheKindAddressTagServiceIF
-             .getByDirect(
-                Kind.BADGE_AWARD_EVENT,
-                awardRecipient,
-                badgeSetsEvent.getBadgeDefinitionReputationEvent()
-                   .asAddressableEventAddressTag())
-             .stream())
-       .<BadgeAwardReputationEvent>mapMulti(
-          (event, badgeAwardReputationEventConsumer) ->
-             cacheBadgeAwardReputationEventServiceIF
-                .getEvent(
-                   event.getId(),
-                   event.requireFirstTag(RelayTag.class).getRelay())
-                .ifPresent(badgeAwardReputationEventConsumer))
-       .distinct()
-       .toList();
+    Set<BadgeAwardReputationEvent> distinctAwards = new LinkedHashSet<>();
+    for (BadgeSetsEvent badgeSets : followSetsEvent.getBadgeSetsEventList()) {
+      for (GenericEventRecord event : cacheKindAddressTagServiceIF.getByDirect(
+         Kind.BADGE_AWARD_EVENT, awardRecipient,
+         badgeSets.getBadgeDefinitionReputationEvent().asAddressableEventAddressTag())) {
+        cacheBadgeAwardReputationEventServiceIF
+           .getEvent(event.getId(), event.requireFirstTag(RelayTag.class).getRelay())
+           .ifPresent(distinctAwards::add);
+      }
+    }
+    return List.copyOf(distinctAwards);
   }
 
   @Override
-  public List<FollowSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag) {
+  public List<FollowSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag) throws NostrCheckedException {
     return materializeStream(cacheServiceIF.getEventsByKindAndPubKeyTag(getKind(), pubKeyTag).stream()).toList();
   }
 
   @Override
-  public Optional<FollowSetsEvent> getByDirect(@NonNull AddressTag addressTag) {
-    return cacheServiceIF.getFirstEventByKindAndAddressTag(getKind(), addressTag).flatMap(this::materialize);
+  public Optional<FollowSetsEvent> getByDirect(@NonNull AddressTag addressTag) throws NostrCheckedException {
+    var event = cacheServiceIF.getFirstEventByKindAndAddressTag(getKind(), addressTag);
+    return event.isPresent() ? materialize(event.get()) : Optional.empty();
   }
 
   @Override

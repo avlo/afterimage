@@ -7,6 +7,7 @@ import com.prosilion.nostr.event.BadgeAwardCanonicalEvent;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
@@ -39,12 +40,12 @@ public class SearchRelaysListDockerRelayIT extends AbstractDockerRelayIT {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
   }
 
   @Test
-  void superconductorEventThenAfterimageReq() throws NostrException, InterruptedException {
+  void superconductorEventThenAfterimageReq() throws NostrException, InterruptedException, NostrCheckedException {
 // aImg_2 sanity check
     TimeUnit.MILLISECONDS.sleep(5_000); // wait aImg process ctor badgeAwardEvent 
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>();

@@ -36,6 +36,7 @@ import com.prosilion.superconductor.base.service.event.CacheBadgeDefinitionGener
 import com.prosilion.superconductor.base.service.event.CacheFormulaEventServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.auth.EventKindsAuthIF;
+import com.prosilion.superconductor.base.service.event.plugin.kind.EventMaterializer;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.KindTypeIF;
 import com.prosilion.superconductor.base.service.request.ReqServiceIF;
 import lombok.NonNull;
@@ -209,37 +210,37 @@ public abstract class AfterimageBaseConfig {
   }
 
   @Bean("afterimageEventKindMaterializers")
-  Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> afterimageEventKindMaterializers(
-     @NonNull @Qualifier("eventKindMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindMaterializers,
+  Map<Kind, EventMaterializer<? extends BaseEvent>> afterimageEventKindMaterializers(
+     @NonNull @Qualifier("eventKindMaterializers") Map<Kind, EventMaterializer<? extends BaseEvent>> eventKindMaterializers,
      @NonNull CacheBadgeSetsEventService cacheBadgeSetsEventService,
      @NonNull CacheFollowSetsEventService cacheFollowSetsEventService) {
-    Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> kindFxnMap = new HashMap<>(eventKindMaterializers);
+    Map<Kind, EventMaterializer<? extends BaseEvent>> kindFxnMap = new HashMap<>(eventKindMaterializers);
 
     kindFxnMap.put(
        Kind.FOLLOW_SETS,
-       cacheFollowSetsEventService::materialize);
+       cacheFollowSetsEventService);
 
     kindFxnMap.put(
        Kind.BADGE_SETS_EVENT,
-       cacheBadgeSetsEventService::materialize);
+       cacheBadgeSetsEventService);
 
     return kindFxnMap;
   }
 
   @Bean("eventKindTypeMaterializers")
   @ConditionalOnMissingBean(name = "eventKindTypeMaterializers")
-  Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindTypeMaterializers(
+  Map<Kind, EventMaterializer<? extends BaseEvent>> eventKindTypeMaterializers(
      @NonNull CacheBadgeAwardReputationEventService cacheBadgeAwardReputationEventService,
      @NonNull CacheBadgeDefinitionReputationEventService cacheBadgeDefinitionReputationEventService) {
-    Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> kindFxnMap = new HashMap<>();
+    Map<Kind, EventMaterializer<? extends BaseEvent>> kindFxnMap = new HashMap<>();
 
     kindFxnMap.put(
        Kind.BADGE_AWARD_EVENT,
-       cacheBadgeAwardReputationEventService::materialize);
+       cacheBadgeAwardReputationEventService);
 
     kindFxnMap.put(
        Kind.BADGE_DEFINITION_EVENT,
-       cacheBadgeDefinitionReputationEventService::materialize);
+       cacheBadgeDefinitionReputationEventService);
 
     return kindFxnMap;
   }

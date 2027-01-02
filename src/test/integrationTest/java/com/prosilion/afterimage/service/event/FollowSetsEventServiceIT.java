@@ -17,6 +17,7 @@ import com.prosilion.nostr.message.EventMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.ReferenceTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.EventServiceIF;
@@ -98,7 +99,7 @@ public class FollowSetsEventServiceIT extends BaseIntegrationTestDirtiesContextF
   }
 
   @Test
-  void testGetByPubKeyTag() {
+  void testGetByPubKeyTag() throws NostrCheckedException {
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent_1 = new BadgeAwardCanonicalEvent(
        submitter,
        recipient.getPublicKey(),
@@ -160,7 +161,7 @@ public class FollowSetsEventServiceIT extends BaseIntegrationTestDirtiesContextF
     assertTrue(cacheServiceIF.getEventByEventId(actual_2.getFirst().getId()).isPresent());
   }
 
-  private @NonNull BadgeSetsEvent getBadgeSetsEvent(List<CuratedBadgeAwardCanonicalEvent> curatedBadgeAwardCanonicalEventList) {
+  private @NonNull BadgeSetsEvent getBadgeSetsEvent(List<CuratedBadgeAwardCanonicalEvent> curatedBadgeAwardCanonicalEventList) throws NostrCheckedException {
     BadgeSetsEvent setupTempGerCtorBadgeSetsEvent = new BadgeSetsEvent(
        afterimageInstanceIdentity,
        badgeDefinitionReputationEventPlusOneFormula,

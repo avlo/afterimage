@@ -16,6 +16,7 @@ import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.reactive.NostrSingleRequestService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -31,18 +32,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Slf4j
 public abstract class AbstractBadgeAwardReputationEventMessageSupplierRemoteListIT extends AbstractBaseBadgeAwardReputationEventMessageListIT {
-  private static final Relay badgeAwardEventRelay = new Relay("ws://superconductor-app-three:5555");
-  private static final Relay badgeDefinitionEventRelay = new Relay("ws://superconductor-app-two:5555");
+  private static final Relay badgeAwardEventRelay = new Relay("ws://172.19.0.4:5555");
+  private static final Relay badgeDefinitionEventRelay = new Relay("ws://172.19.0.4:5555");
 
   protected AbstractBadgeAwardReputationEventMessageSupplierRemoteListIT(
      @NonNull Identity superconductorInstanceIdentity,
      @NonNull String definitionEventRelayUrl,
      @NonNull String awardEventRelayUrl,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull CacheServiceIF cacheServiceIF) throws NostrCheckedException {
     super(superconductorInstanceIdentity, definitionEventRelayUrl, awardEventRelayUrl, cacheServiceIF);
   }
 
-  protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() {
+  protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() throws NostrCheckedException {
     List<EventIF> sanityCheckReturnedBadgeDefinitionEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -62,7 +63,7 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierRemoteList
     assertTrue(sanityCheckCurationSetsBadgeDefinitionEventIds.stream().anyMatch(contains));
   }
 
-  protected void createAndSubmitSuppliedParameterVoteEvent(String expectedScore, BadgeAwardCanonicalEvent voteEvent) {
+  protected void createAndSubmitSuppliedParameterVoteEvent(String expectedScore, BadgeAwardCanonicalEvent voteEvent) throws NostrCheckedException {
     submitRelayEventWithDuration_backup(
        voteEvent,
        definitionEventRelayUrl);
@@ -134,7 +135,7 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierRemoteList
   }
 
   @Override
-  protected List<GenericEventRecord> getAllFxn() {
+  protected List<GenericEventRecord> getAllFxn() throws NostrCheckedException {
     ReqMessage reqMessage = new ReqMessage(
        Util.generateRandomHex64String(),
        new Filters(new SinceFilter(since)));
@@ -145,7 +146,7 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierRemoteList
   }
 
   @Override
-  protected Supplier<List<GenericEventRecord>> getAllDeletedFxn() {
+  protected Supplier<List<GenericEventRecord>> getAllDeletedFxn() throws NostrCheckedException {
     ReqMessage reqMessage = new ReqMessage(
        Util.generateRandomHex64String(),
        new Filters(

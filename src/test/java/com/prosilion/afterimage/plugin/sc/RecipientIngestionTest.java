@@ -22,6 +22,7 @@ import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.superconductor.autoconfigure.curation.service.event.definition.CacheCuratedBadgeDefinitionGenericEventService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -130,7 +131,7 @@ class RecipientIngestionTest {
   }
 
   @Test
-  void overlappingRemoteSnapshotPreservesOmittedVotesAndScoresOnlyNewVotes() {
+  void overlappingRemoteSnapshotPreservesOmittedVotesAndScoresOnlyNewVotes() throws NostrCheckedException {
     CuratedBadgeAwardCanonicalEvent localA = award("1", "a", relay);
     CuratedBadgeAwardCanonicalEvent localB = award("2", "b", relay);
     CuratedBadgeAwardCanonicalEvent remoteA = award("3", "a", remote);
@@ -159,7 +160,7 @@ class RecipientIngestionTest {
   }
 
   @Test
-  void directVoteIsNotScoredAgainAfterItsRemoteWrapperWasCommitted() {
+  void directVoteIsNotScoredAgainAfterItsRemoteWrapperWasCommitted() throws NostrCheckedException {
     CuratedBadgeAwardCanonicalEvent remoteA = award("1", "a", remote);
     CuratedBadgeAwardCanonicalEvent localA = award("2", "a", relay);
     FollowSetsEvent incoming = remoteFollowSets(List.of(remoteA));
@@ -178,7 +179,7 @@ class RecipientIngestionTest {
     verifyNoMoreInteractions(eventPlugin, reputation);
   }
 
-  private FollowSetsEvent remoteFollowSets(List<CuratedBadgeAwardCanonicalEvent> awards) {
+  private FollowSetsEvent remoteFollowSets(List<CuratedBadgeAwardCanonicalEvent> awards) throws NostrCheckedException {
     Identity upstream = Identity.generateRandomIdentity();
     BadgeSetsEvent published = new BadgeSetsEvent(upstream, definition, awards, remote);
     when(badgeSetsCache.getByExpanded(published.asAddressableEventAddressTag())).thenReturn(Optional.of(published));

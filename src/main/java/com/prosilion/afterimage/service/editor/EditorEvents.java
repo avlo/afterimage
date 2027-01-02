@@ -20,6 +20,7 @@ import com.prosilion.nostr.tag.BaseTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.tag.RelaysTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.RemoteAbstractTagService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.request.pubsub.AddNostrEvent;
@@ -199,7 +200,7 @@ public class EditorEvents {
     }
     try {
       return remote.sendRemoteReq(url, filters).stream().filter(EditorEvents::hasValidSignature).toList();
-    } catch (RemoteEventQueryException | NostrException e) {
+    } catch (RemoteEventQueryException | NostrCheckedException e) {
       throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Relay search failed", e);
     }
   }

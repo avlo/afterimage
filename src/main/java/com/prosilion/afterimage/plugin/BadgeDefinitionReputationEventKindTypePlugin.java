@@ -7,6 +7,7 @@ import com.prosilion.nostr.event.curated.CuratedFormulaEvent;
 import com.prosilion.nostr.event.internal.Relay;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.RelayTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedFormulaEventServiceIF;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -15,6 +16,7 @@ import com.prosilion.superconductor.base.service.event.plugin.kind.type.NonPubli
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,15 +38,20 @@ public class BadgeDefinitionReputationEventKindTypePlugin extends NonPublishingE
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingBadgeDefinitionReputationEvent, @NonNull Relay fromRelay) {
+  public Optional<GenericEventRecord> processIncomingEvent(
+     @NonNull EventIF incomingBadgeDefinitionReputationEvent,
+     @NonNull Relay fromRelay) throws NostrCheckedException {
     log.debug("processIncomingEvent(incomingBadgeDefinitionReputationEvent, fromRelay) [{}]...\n{}", fromRelay.getUrl(), incomingBadgeDefinitionReputationEvent.createPrettyPrintJson());
 
     Optional<RelayTag> eventRelayTag = incomingBadgeDefinitionReputationEvent.findFirstTag(RelayTag.class);
     log.debug("processing incoming BadgeDefinitionReputationEvent using incomingBadgeDefinitionReputationEvent RelayTag url [{}]",
        eventRelayTag.map(RelayTag::getRelay).map(Relay::getUrl).orElse("NULL"));
 
-    List<CuratedFormulaEvent> curatedFormulaEventList =
-       incomingBadgeDefinitionReputationEvent.getTypeSpecificTags(AddressTag.class).stream().map(cacheCuratedFormulaEventServiceIF::getByExpanded).flatMap(Optional::stream).toList();
+    List<CuratedFormulaEvent> curatedFormulaEventList = new ArrayList<>();
+    for (AddressTag addressTag : incomingBadgeDefinitionReputationEvent.getTypeSpecificTags(AddressTag.class)) {
+      cacheCuratedFormulaEventServiceIF.getByExpanded(addressTag)
+         .ifPresent(curatedFormulaEventList::add);
+    }
 
     BadgeDefinitionReputationEvent badgeDefinitionReputationEvent = new BadgeDefinitionReputationEvent(
        incomingBadgeDefinitionReputationEvent.asGenericEventRecord(),

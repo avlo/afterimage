@@ -12,6 +12,7 @@ import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
@@ -46,7 +47,8 @@ public abstract class AbstractRelayAnnouncementEventKindPlugin extends NonPublis
     this.mutedRelaysService = mutedRelaysService;
   }
 
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF event, @NonNull Relay relay) {
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF event, @NonNull Relay relay)
+     throws NostrCheckedException {
     Optional<GenericEventRecord> eventByEventId = cacheServiceIF.getEventByEventId(event.getId());
     if (eventByEventId.isPresent())
       return eventByEventId;

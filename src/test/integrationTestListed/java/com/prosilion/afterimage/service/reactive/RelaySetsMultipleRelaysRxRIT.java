@@ -10,6 +10,7 @@ import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import lombok.NonNull;
@@ -38,14 +39,14 @@ public class RelaySetsMultipleRelaysRxRIT extends AbstractDockerRelayIT {
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
      @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrlThree,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
 //    this.afterimageRelayUrlThree = "ws://localhost:5556";
   }
 
   @Test
-  void testFollowSetsEvent() throws InterruptedException {
+  void testFollowSetsEvent() throws InterruptedException, NostrCheckedException {
     TimeUnit.MILLISECONDS.sleep(DURATION_SECONDS_NORMAL.toMillis());
     RequestSubscriber<BaseMessage> aImg_2_EventSubscriber_A = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()),

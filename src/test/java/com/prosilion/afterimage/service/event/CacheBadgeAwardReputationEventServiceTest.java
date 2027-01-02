@@ -12,6 +12,7 @@ import com.prosilion.nostr.event.curated.BadgeDefinitionReputationEvent;
 import com.prosilion.nostr.event.curated.CuratedFormulaEvent;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.ReferenceTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.tag.CacheKindAddressTagServiceIF;
 import com.prosilion.superconductor.base.cache.tag.CacheReferenceEventTagServiceIF;
 import lombok.SneakyThrows;
@@ -85,7 +86,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testGetEventByEventIdFromLocalCache() {
+  void testGetEventByEventIdFromLocalCache() throws NostrCheckedException {
     mockLocalGetEventByEventId();
     mockBadgeDefinition();
     CacheBadgeAwardReputationEventService service = createService();
@@ -97,7 +98,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testGetEventByEventIdFromRemoteReferenceService() {
+  void testGetEventByEventIdFromRemoteReferenceService() throws NostrCheckedException {
     doReturn(Optional.empty()).when(cacheServiceIF).getEventByEventId(eventId);
     doReturn(Optional.of(event.getGenericEventRecord()))
        .when(cacheReferenceEventTagServiceIF)
@@ -112,7 +113,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testGetEventReturnsEmptyOptionalWhenDefinitionIsMissing() {
+  void testGetEventReturnsEmptyOptionalWhenDefinitionIsMissing() throws NostrCheckedException {
     mockLocalGetEventByEventId();
     doReturn(Optional.empty())
        .when(cacheBadgeDefinitionReputationEventServiceIF)
@@ -125,7 +126,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testGetByDirectReturnsReputationAward() {
+  void testGetByDirectReturnsReputationAward() throws NostrCheckedException {
     AddressTag addressTag = badgeDefinitionReputationEvent.asAddressableEventAddressTag();
     doReturn(List.of(event.getGenericEventRecord()))
        .when(cacheKindAddressTagServiceIF)
@@ -141,7 +142,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testGetByDirectIgnoresGenericBadgeAward() {
+  void testGetByDirectIgnoresGenericBadgeAward() throws NostrCheckedException {
     AddressTag addressTag = badgeDefinitionReputationEvent.asAddressableEventAddressTag();
     BadgeDefinitionGenericEvent genericDefinition =
        new BadgeDefinitionGenericEvent(upvoteAndOrDownvoteDefnCreator, upvoteIdentifierTag, relay);
@@ -159,7 +160,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testGetByDirectReturnsEmptyOptionalWhenNoAwardExists() {
+  void testGetByDirectReturnsEmptyOptionalWhenNoAwardExists() throws NostrCheckedException {
     AddressTag addressTag = badgeDefinitionReputationEvent.asAddressableEventAddressTag();
     doReturn(List.of())
        .when(cacheKindAddressTagServiceIF)
@@ -172,7 +173,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testMaterialize() {
+  void testMaterialize() throws NostrCheckedException {
     mockBadgeDefinition();
     CacheBadgeAwardReputationEventService service = createService();
 
@@ -186,7 +187,7 @@ public class CacheBadgeAwardReputationEventServiceTest
   }
 
   @Test
-  void testMaterializeReturnsEmptyOptionalWhenDefinitionIsMissing() {
+  void testMaterializeReturnsEmptyOptionalWhenDefinitionIsMissing() throws NostrCheckedException {
     doReturn(Optional.empty())
        .when(cacheBadgeDefinitionReputationEventServiceIF)
        .getByExpanded(event.getAddressTag());
@@ -232,7 +233,7 @@ public class CacheBadgeAwardReputationEventServiceTest
        cacheKindAddressTagServiceIF);
   }
 
-  private void mockBadgeDefinition() {
+  private void mockBadgeDefinition() throws NostrCheckedException {
     doReturn(Optional.of(badgeDefinitionReputationEvent))
        .when(cacheBadgeDefinitionReputationEventServiceIF)
        .getByExpanded(event.getAddressTag());

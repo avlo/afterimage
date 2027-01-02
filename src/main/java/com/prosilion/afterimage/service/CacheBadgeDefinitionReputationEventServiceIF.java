@@ -5,6 +5,7 @@ import com.prosilion.nostr.event.curated.CuratedBadgeAwardCanonicalEvent;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.service.event.CacheBadgeDefinitionAbstractEventServiceIF;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,9 @@ import lombok.NonNull;
  * CacheBadgeDefinitionAbstractEventServiceIF<BadgeDefinitionReputationEvent>
  */
 public interface CacheBadgeDefinitionReputationEventServiceIF extends CacheBadgeDefinitionAbstractEventServiceIF<BadgeDefinitionReputationEvent> {
-  Optional<BadgeDefinitionReputationEvent> getByDirect(@NonNull AddressTag addressTag);
-  Optional<BadgeDefinitionReputationEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull IdentifierTag identifierTag);
-  List<BadgeDefinitionReputationEvent> findByMatching(CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent);
+  Optional<BadgeDefinitionReputationEvent> getByDirect(@NonNull AddressTag addressTag) throws NostrCheckedException;
+  Optional<BadgeDefinitionReputationEvent> getBy(
+     @NonNull PubKeyTag pubKeyTag, @NonNull IdentifierTag identifierTag) throws NostrCheckedException;
+  List<BadgeDefinitionReputationEvent> findByMatching(
+     CuratedBadgeAwardCanonicalEvent curatedBadgeAwardCanonicalEvent) throws NostrCheckedException;
 }

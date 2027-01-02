@@ -15,6 +15,7 @@ import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.ReferenceTag;
 import com.prosilion.nostr.tag.SetsPairedEvent;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import java.util.List;
 import java.util.Optional;
@@ -94,7 +95,7 @@ public abstract class BaseBadgeSetsEventServiceIT extends BaseIntegrationTestDir
   }
 
   @Test
-  public void testGetByEventId() {
+  public void testGetByEventId() throws NostrCheckedException {
     Optional<BadgeSetsEvent> byEventId = cacheBadgeSetsEventServiceIF
        .getEvent(
           badgeSetsUpvoteEvent.getId(),
@@ -103,7 +104,7 @@ public abstract class BaseBadgeSetsEventServiceIT extends BaseIntegrationTestDir
   }
 
   @Test
-  public void testGetByPubKeyTagEventTag() {
+  public void testGetByPubKeyTagEventTag() throws NostrCheckedException {
     Optional<BadgeSetsEvent> byPubkeyTagAndEventTag = cacheBadgeSetsEventServiceIF.getBy(
        new PubKeyTag(recipient.getPublicKey()),
        new EventTag(curationSetsUpvoteEvent.getEventId(), curationSetsUpvoteEvent.getRelay().orElseThrow().getUrl()));
@@ -113,7 +114,7 @@ public abstract class BaseBadgeSetsEventServiceIT extends BaseIntegrationTestDir
   }
 
   @Test
-  public void testGetByPubKeyTag() {
+  public void testGetByPubKeyTag() throws NostrCheckedException {
     List<BadgeSetsEvent> byPubKeyTag = cacheBadgeSetsEventServiceIF.getBy(new PubKeyTag(recipient.getPublicKey()));
     assertEquals(1, byPubKeyTag.size());
     BadgeSetsEvent first = byPubKeyTag.getFirst();
@@ -122,7 +123,7 @@ public abstract class BaseBadgeSetsEventServiceIT extends BaseIntegrationTestDir
   }
 
   @Test
-  public void testGetByAddressTag() {
+  public void testGetByAddressTag() throws NostrCheckedException {
     Optional<BadgeSetsEvent> byAddressTag = cacheBadgeSetsEventServiceIF.getByDirect(
        badgeDefinitionReputationEventPlusOneFormula.asAddressableEventAddressTag());
     assertTrue(byAddressTag.isPresent());
@@ -131,7 +132,7 @@ public abstract class BaseBadgeSetsEventServiceIT extends BaseIntegrationTestDir
   }
 
   @Test
-  public void testGetByPubKeyTagAddressTag() {
+  public void testGetByPubKeyTagAddressTag() throws NostrCheckedException {
     Optional<BadgeSetsEvent> byAddressTag = cacheBadgeSetsEventServiceIF.getBy(
        new PubKeyTag(recipient.getPublicKey()),
        badgeDefinitionReputationEventPlusOneFormula.asAddressableEventAddressTag());

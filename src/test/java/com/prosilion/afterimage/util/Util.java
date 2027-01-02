@@ -7,6 +7,7 @@ import com.prosilion.nostr.filter.event.KindFilter;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.message.EventMessage;
 import com.prosilion.nostr.message.ReqMessage;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.subdivisions.client.reactive.NostrSingleRequestService;
 import java.util.List;
 
@@ -39,7 +40,7 @@ public class Util {
   private static final Filters FILTERS_CURATION_SETS_BADGE_SETS_EVENT_30008 = new Filters(
      new KindFilter(Kind.BADGE_SETS_EVENT));
 
-  static public List<EventIF> queryRemoteAimgUrl(String url, Filters filters) {
+  static public List<EventIF> queryRemoteAimgUrl(String url, Filters filters) throws NostrCheckedException {
     List<EventIF> doit = doit(
        new ReqMessage(
           com.prosilion.nostr.util.Util.generateRandomHex64String(),
@@ -48,7 +49,7 @@ public class Util {
     return doit;
   }
 
-  static public List<EventIF> queryRemoteAimgUrl(String url) {
+  static public List<EventIF> queryRemoteAimgUrl(String url) throws NostrCheckedException {
     List<EventIF> doit = doit(
        new ReqMessage(
           com.prosilion.nostr.util.Util.generateRandomHex64String(),
@@ -57,7 +58,7 @@ public class Util {
     return doit;
   }
 
-  static public List<EventIF> doit(ReqMessage reqMessage, String url) {
+  static public List<EventIF> doit(ReqMessage reqMessage, String url) throws NostrCheckedException {
     return getEventIFs(
        new NostrSingleRequestService().send(
           reqMessage,

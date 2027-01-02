@@ -5,6 +5,7 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.PubKeyTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.autoconfigure.curation.service.CacheCuratedAbstractEventServiceIF;
 import lombok.NonNull;
 import java.util.List;
@@ -15,8 +16,8 @@ public interface CacheBadgeSetsEventServiceIF extends
       BadgeSetsEvent,
       BadgeSetsEvent,
       AddressTag> {
-  List<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag);
-  Optional<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull EventTag eventTag);
-  Optional<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull AddressTag addressTag);
-  Optional<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull IdentifierTag identifierTag);
+  List<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag) throws NostrCheckedException;
+  Optional<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull EventTag eventTag) throws NostrCheckedException;
+  Optional<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull AddressTag addressTag) throws NostrCheckedException;
+  Optional<BadgeSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag, @NonNull IdentifierTag identifierTag) throws NostrCheckedException;
 }

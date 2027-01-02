@@ -6,6 +6,7 @@ import com.prosilion.afterimage.service.editor.CuratedFormulaEventBuilder;
 import com.prosilion.afterimage.service.editor.CuratorAuthorization;
 import com.prosilion.afterimage.service.editor.EditorEvents;
 import com.prosilion.afterimage.service.editor.FormulaEventBuilder;
+import com.prosilion.nostr.user.NostrCheckedException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -96,7 +97,7 @@ public class AfterimageNostrEventController {
 
   @PostMapping("/api/editor/formulas")
   @ResponseBody
-  public ObjectNode createFormula(@RequestBody FormulaEventBuilder.Submission submission) {
+  public ObjectNode createFormula(@RequestBody FormulaEventBuilder.Submission submission) throws NostrCheckedException {
     ObjectNode jsonNodes = formulaEventBuilder.create(submission);
     return jsonNodes;
   }

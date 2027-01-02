@@ -91,7 +91,7 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
      @NonNull @Value("${afterimage.relay.url.two}") String afterimageRelayUrlTwo,
      @NonNull @Value("${afterimage.relay.url.three}") String afterimageRelayUrlThree,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrlTwo, cacheServiceIF);
     this.afterimageRelayUrlLocal = afterimageRelayUrl;
     this.afterimageRelayUrlThree = afterimageRelayUrlThree;
@@ -121,23 +121,25 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     return subscriber;
   }
 
-  public void doRelaySetsEvent(BaseEvent afterimageRelayUrlTwo, String afterimageRelayUrlThree) throws InterruptedException {
+  public void doRelaySetsEvent(BaseEvent afterimageRelayUrlTwo, String afterimageRelayUrlThree) throws InterruptedException, NostrCheckedException {
     submitRelayEvent(afterimageRelayUrlTwo, afterimageRelayUrlThree);
   }
 
-  public void doDefnRepEvent(String afterimageRelayUrlTwo) throws InterruptedException {
-    createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo).forEach(event ->
-       submitRelayEvent(event, afterimageRelayUrlLocal));
+  public void doDefnRepEvent(String afterimageRelayUrlTwo) throws InterruptedException, NostrCheckedException {
+    for (BadgeDefinitionReputationEvent event : createBadgeDefinitionReputationEvents(afterimageRelayUrlTwo)) {
+      submitRelayEvent(event, afterimageRelayUrlLocal);
+    }
   }
 
-  public void doUpvoteEvent(String superconductorRelayUrlTwo) throws InterruptedException {
-    IntStream.range(0, BASE_LOCAL).forEach(i ->
-       submitSCEvent(
-          createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
-          superconductorRelayUrlTwo));
+  public void doUpvoteEvent(String superconductorRelayUrlTwo) throws InterruptedException, NostrCheckedException {
+    for (int i = 0; i < BASE_LOCAL; i++) {
+      submitSCEvent(
+         createUpvoteEventForCanonicalRecipient(SUPERCONDUCTOR_DOCKER_RELAY_TWO),
+         superconductorRelayUrlTwo);
+    }
   }
 
-  private void assertReputationAward(IdentifierTag identifier, int expectedScore, RequestSubscriber<BaseMessage> subscriber) {
+  private void assertReputationAward(IdentifierTag identifier, int expectedScore, RequestSubscriber<BaseMessage> subscriber) throws NostrCheckedException {
     List<String> scores = getEventIFs(subscriber.getItems()).stream().map(EventIF::getContent).toList();
     
     boolean equals = scores.equals(List.of(String.valueOf(expectedScore)));
@@ -191,14 +193,11 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
   @Override
   protected List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(
      List<EventAttributesMap<FormulaEvent>> formulaEvents,
-     String aImgUrl) {
-    formulaEvents.forEach(formulaEvent -> assertTrue(
-       new NostrEventPublisher(aImgUrl)
-          .send(
-             new EventMessage(formulaEvent.getEvent())
-             ,
-             DURATION_SECONDS_NORMAL
-          ).getFlag()));
+     String aImgUrl) throws NostrCheckedException {
+    for (EventAttributesMap<FormulaEvent> formulaEvent : formulaEvents) {
+      assertTrue(new NostrEventPublisher(aImgUrl)
+         .send(new EventMessage(formulaEvent.getEvent()), DURATION_SECONDS_NORMAL).getFlag());
+    }
 
     List<CuratedFormulaEvent> dbCuratedFormulaEventList1 = getDbCuratedFormulaEventList(aImgUrl);
     List<EventAttributesMap<CuratedFormulaEvent>> list = dbCuratedFormulaEventList1.stream()
@@ -365,7 +364,7 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     return events;
   }
 
-  private synchronized void createEvent(int count) throws InterruptedException {
+  private synchronized void createEvent(int count) throws InterruptedException, NostrCheckedException {
     List<BadgeAwardCanonicalEvent> badgeAwardCanonicalEvents = IntStream.range(0, count).mapToObj(index ->
           createUpvoteEventForCanonicalRecipient(index % 2 == 0 ? SUPERCONDUCTOR_DOCKER_RELAY : SUPERCONDUCTOR_DOCKER_RELAY_TWO))
        .toList();
@@ -375,21 +374,18 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     if (badgeAwardCanonicalEvents.size() != distinctCount)
       throw new RuntimeException("badgeAwardCanonicalEvents getCreatedAt distinct shat the bed");
 
-    var ref = new Object() {
-      int index = 0;
-    };
-
-    badgeAwardCanonicalEvents.forEach(badgeAwardCanonicalEvent -> {
+    int index = 0;
+    for (BadgeAwardCanonicalEvent badgeAwardCanonicalEvent : badgeAwardCanonicalEvents) {
       awaitBoolean(
          submitRelayEventAwait_WithDuration(
-            badgeAwardCanonicalEvent, ref.index % 2 == 0 ? superconductorRelayUrl : superconductorRelayUrlTwo));
-      final String repeat1 = StringUtils.leftPad(String.valueOf(ref.index), 2, ' ');
+            badgeAwardCanonicalEvent, index % 2 == 0 ? superconductorRelayUrl : superconductorRelayUrlTwo));
+      final String repeat1 = StringUtils.leftPad(String.valueOf(index), 2, ' ');
       final String repeat = StringUtils.repeat(repeat1, 100).concat("\n");
-      ref.index++;
+      index++;
       System.out.printf(repeat);
       System.out.printf(repeat);
       System.out.printf(repeat);
-    });
+    }
 
     List<EventIF> sanityCheckSuperconductorRelayUrlEvents = getEventIFs(
        new NostrSingleRequestService().send(
@@ -420,7 +416,7 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     log.debug("correct scRelayTwoExpectedCount: [{}], ", scRelayTwoExpectedCount);
   }
 
-  private void awaitBoolean(OkMessage okMessage) {
+  private void awaitBoolean(OkMessage okMessage) throws NostrCheckedException {
     CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
           assertTrue(okMessage::getFlag)
        , executorService);
@@ -452,7 +448,7 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
        "Search Relays List sent from aImg IT 5556");
   }
 
-  private void await(int count, Consumer<Integer> consumer) {
+  private void await(int count, Consumer<Integer> consumer) throws NostrCheckedException {
     CompletableFuture<Void> voidCompletableFuture = CompletableFuture.runAsync(() ->
           IntStream.range(0, count).forEach(value ->
              assertAll(() -> consumer.accept(value)))
@@ -465,11 +461,11 @@ public abstract class PlusTenSequenceAbstractIT extends AbstractDockerRelayIT {
     assertFalse(voidCompletableFuture.isCompletedExceptionally());
   }
 
-  private void soutX() {
+  private void soutX() throws NostrCheckedException {
     await(1000, (integer) -> System.out.println("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"));
   }
 
-  private void soutY() {
+  private void soutY() throws NostrCheckedException {
     await(20, (integer) -> System.out.println("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY"));
   }
 

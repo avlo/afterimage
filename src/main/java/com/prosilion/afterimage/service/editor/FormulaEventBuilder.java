@@ -16,6 +16,7 @@ import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.ReferenceTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.EventPluginIF;
 import lombok.NonNull;
@@ -74,7 +75,7 @@ public class FormulaEventBuilder {
     return prepare;
   }
 
-  public ObjectNode create(Submission submission) {
+  public ObjectNode create(Submission submission) throws NostrCheckedException {
     if (submission == null || submission.event() == null) {
       throw invalid("Submit a signed formula");
     }

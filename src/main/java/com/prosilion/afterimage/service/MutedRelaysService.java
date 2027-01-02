@@ -5,7 +5,6 @@ import com.prosilion.afterimage.event.MutedSearchRelaysListEvent;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.DeletionEvent;
 import com.prosilion.nostr.event.EventIF;
-import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.event.RelaySetsEvent;
 import com.prosilion.nostr.event.SearchRelaysListEvent;
 import com.prosilion.nostr.event.internal.Relay;
@@ -17,6 +16,7 @@ import com.prosilion.nostr.tag.EventTag;
 import com.prosilion.nostr.tag.KindTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.autoconfigure.base.service.event.tag.RemoteAbstractTagService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
@@ -24,6 +24,7 @@ import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -63,25 +64,21 @@ public class MutedRelaysService {
        .map(MutedSearchRelaysListEvent::new).findFirst();
   }
 
-  public Set<Relay> filterLocalAndUpstreamSearchRelays(@NonNull Set<Relay> relaysToReferenceCheck) {
-    Set<Relay> collect = relaysToReferenceCheck.stream()
-       .map(relay ->
-       {
-         List<GenericEventRecord> genericEventRecords = remoteAbstractTagService.sendRemoteReq(
-            relay.getUrl(), getLocalFilters());
-         List<GenericEventRecord> genericEventRecords1 = remoteAbstractTagService.sendRemoteReq(
-            relay.getUrl(), getUpstreamFilters());
-         Set<Relay> collect1 = Stream.concat(
-               genericEventRecords.stream(),
-               genericEventRecords1.stream())
-            .map(SearchRelaysListEvent::new)
-            .map(SearchRelaysListEvent::getRelaysTag)
-            .map(RelaysTag::getRelays)
-            .flatMap(Collection::stream).collect(Collectors.toSet());
-         return collect1;
-       })
-       .flatMap(Collection::stream).collect(Collectors.toSet());
-    return collect;
+  public Set<Relay> filterLocalAndUpstreamSearchRelays(@NonNull Set<Relay> relaysToReferenceCheck)
+     throws NostrCheckedException {
+    Set<Relay> result = new HashSet<>();
+    for (Relay relay : relaysToReferenceCheck) {
+      var local = remoteAbstractTagService.sendRemoteReq(relay.getUrl(), getLocalFilters());
+      var upstream = remoteAbstractTagService.sendRemoteReq(relay.getUrl(), getUpstreamFilters());
+
+      result.addAll(Stream.concat(local.stream(), upstream.stream())
+         .map(SearchRelaysListEvent::new)
+         .map(SearchRelaysListEvent::getRelaysTag)
+         .map(RelaysTag::getRelays)
+         .flatMap(Collection::stream)
+         .collect(Collectors.toSet()));
+    }
+    return result;
   }
 
   protected Filters getLocalFilters() {

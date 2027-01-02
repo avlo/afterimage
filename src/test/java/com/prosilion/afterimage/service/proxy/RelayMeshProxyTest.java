@@ -7,6 +7,7 @@ import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.message.EventMessage;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
@@ -28,6 +29,38 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 class RelayMeshProxyTest {
+  @Test
+  void checkedProcessingFailureCancelsTheSubscription() throws NostrCheckedException {
+    var plugin = mock(EventKindPluginIF.class);
+    var connection = mock(RelayMeshProxy.RelayConnection.class);
+    var upstream = mock(Subscription.class);
+    var relay = new Relay("ws://localhost:5555");
+    var filters = new Filters(new KindFilter(Kind.BADGE_AWARD_EVENT));
+    var event = mock(EventIF.class);
+    var message = mock(EventMessage.class);
+    var subscriber = new AtomicReference<BaseSubscriber<BaseMessage>>();
+
+    when(event.getKind()).thenReturn(Kind.BADGE_AWARD_EVENT);
+    when(message.getEvent()).thenReturn(event);
+    when(plugin.processIncomingEvent(event, relay)).thenThrow(new NostrCheckedException("Processing failed"));
+    doAnswer(invocation -> {
+      subscriber.set(invocation.getArgument(1));
+      subscriber.get().onSubscribe(upstream);
+      return null;
+    }).when(connection).send(any(), any());
+
+    var proxy = new RelayMeshProxy(plugin, ignored -> connection);
+    try {
+      proxy.activateRequestFlux(filters, relay);
+      subscriber.get().onNext(message);
+
+      verify(upstream).cancel();
+      assertTrue(subscriber.get().isDisposed());
+    } finally {
+      proxy.dispose();
+    }
+  }
+
   @Test
   void disposeCancelsTheStreamAndWaitsForAnInFlightCallback() throws Exception {
     var plugin = mock(EventKindPluginIF.class);

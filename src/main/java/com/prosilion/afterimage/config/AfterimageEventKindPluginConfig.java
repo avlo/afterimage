@@ -5,9 +5,9 @@ import com.prosilion.afterimage.service.request.plugin.ReqKindPlugin;
 import com.prosilion.afterimage.service.request.plugin.ReqKindPluginIF;
 import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.BaseEvent;
-import com.prosilion.nostr.event.EventIF;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
+import com.prosilion.superconductor.base.service.event.plugin.kind.EventMaterializer;
 import com.prosilion.superconductor.base.service.event.plugin.kind.StandardEventKindPlugin;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
@@ -18,9 +18,7 @@ import org.springframework.context.annotation.Configuration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.ResourceBundle;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Configuration
@@ -93,8 +91,8 @@ public class AfterimageEventKindPluginConfig {
   @Bean
   EventPlugin eventPlugin(
      @NonNull CacheServiceIF cacheServiceIF,
-     @NonNull @Qualifier("afterimageEventKindMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> afterimageEventKindMaterializers,
-     @NonNull @Qualifier("eventKindTypeMaterializers") Map<Kind, Function<EventIF, Optional<? extends BaseEvent>>> eventKindTypeMaterializers,
+     @NonNull @Qualifier("afterimageEventKindMaterializers") Map<Kind, EventMaterializer<? extends BaseEvent>> afterimageEventKindMaterializers,
+     @NonNull @Qualifier("eventKindTypeMaterializers") Map<Kind, EventMaterializer<? extends BaseEvent>> eventKindTypeMaterializers,
      @NonNull @Qualifier("kindClassStringMap") Map<Kind, String> kindClassStringMap) {
     return new EventPlugin(
        cacheServiceIF,

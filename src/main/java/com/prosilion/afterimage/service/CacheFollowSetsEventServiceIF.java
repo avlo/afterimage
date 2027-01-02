@@ -4,6 +4,7 @@ import com.prosilion.nostr.event.FollowSetsEvent;
 import com.prosilion.nostr.event.curated.BadgeAwardReputationEvent;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.PubKeyTag;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.mapped.CacheTagMappedEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventMaterializer;
 import lombok.NonNull;
@@ -11,6 +12,6 @@ import java.util.List;
 
 public interface CacheFollowSetsEventServiceIF extends CacheTagMappedEventServiceIF<FollowSetsEvent, AddressTag>, EventMaterializer<FollowSetsEvent> {
 //  TODO: below should always and only return a single FollowSetEvent
-  List<FollowSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag);
-  List<BadgeAwardReputationEvent> getBadgeAwardReputationEvents(@NonNull FollowSetsEvent followSetsEvent);
+  List<FollowSetsEvent> getBy(@NonNull PubKeyTag pubKeyTag) throws NostrCheckedException;
+  List<BadgeAwardReputationEvent> getBadgeAwardReputationEvents(@NonNull FollowSetsEvent followSetsEvent) throws NostrCheckedException;
 }

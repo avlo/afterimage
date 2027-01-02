@@ -16,6 +16,7 @@ import com.prosilion.nostr.message.ReqMessage;
 import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.reactive.NostrSingleRequestService;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -40,12 +41,12 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierLocalListI
      @NonNull Identity superconductorInstanceIdentity,
      @NonNull String definitionEventRelayUrl,
      @NonNull String awardEventRelayUrl,
-     CacheServiceIF cacheServiceIF) {
+     CacheServiceIF cacheServiceIF) throws NostrCheckedException {
     super(superconductorInstanceIdentity, definitionEventRelayUrl, awardEventRelayUrl, cacheServiceIF);
     this.cacheServiceIF = cacheServiceIF;
   }
 
-  protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() {
+  protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() throws NostrCheckedException {
     List<EventIF> sanityCheckReturnedBadgeDefinitionEvents = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -71,7 +72,7 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierLocalListI
        .toList().containsAll(sanityCheckCurationSetsBadgeDefinitionEventIds));
   }
 
-  protected void createAndSubmitSuppliedParameterVoteEvent(String expectedScore, BadgeAwardCanonicalEvent voteEvent) {
+  protected void createAndSubmitSuppliedParameterVoteEvent(String expectedScore, BadgeAwardCanonicalEvent voteEvent) throws NostrCheckedException {
     EventIF submittedSCVoteEvent = submitEventThenReqFilterValidation(
        voteEvent,
        definitionEventRelayUrl,
@@ -119,7 +120,7 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierLocalListI
   }
 
   @Override
-  protected void validateResidualDbEventCounts() {
+  protected void validateResidualDbEventCounts() throws NostrCheckedException {
     assertEquals(9, getEventCountByKindIncludesDeletedEvents(Kind.BADGE_AWARD_EVENT));
     assertEquals(9, getEventCountByKindIncludesDeletedEvents(Kind.CURATION_SETS_BADGE_AWARD_EVENT));
     assertEquals(9, getEventCountByKindIncludesDeletedEvents(Kind.FOLLOW_SETS));
@@ -127,7 +128,7 @@ public abstract class AbstractBadgeAwardReputationEventMessageSupplierLocalListI
   }
 
   @Test
-  void bSuperconductorEventsWithoutRelayTagsThenAfterimageReq() throws NostrException {
+  void bSuperconductorEventsWithoutRelayTagsThenAfterimageReq() throws NostrException, NostrCheckedException {
     this.badgeDefinitionGenericEventList = createBadgeDefinitionGenericEventMissingRelayTagList();
     setupBadgeDefinitionEvents(badgeDefinitionGenericEventList);
 

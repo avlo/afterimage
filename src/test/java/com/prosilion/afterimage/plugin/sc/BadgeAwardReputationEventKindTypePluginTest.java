@@ -16,6 +16,7 @@ import com.prosilion.nostr.tag.AddressTag;
 import com.prosilion.nostr.tag.IdentifierTag;
 import com.prosilion.nostr.tag.RelayTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.service.event.DeleteEventServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.EventKindTypePluginIF;
 import com.prosilion.superconductor.base.service.request.subscriber.NotifierService;
@@ -48,7 +49,7 @@ class BadgeAwardReputationEventKindTypePluginTest {
   private BadgeAwardReputationEventKindTypePlugin plugin;
 
   @BeforeEach
-  void setUp() {
+  void setUp() throws NostrCheckedException {
     CacheFollowSetsEventServiceIF cache = mock(CacheFollowSetsEventServiceIF.class);
     BadgeDefinitionReputationEvent definition = mock(BadgeDefinitionReputationEvent.class);
     BadgeSetsEvent badgeSets = mock(BadgeSetsEvent.class);
@@ -66,7 +67,7 @@ class BadgeAwardReputationEventKindTypePluginTest {
   }
 
   @Test
-  void retiresPreviousScoreOnlyAfterSavingReplacement() {
+  void retiresPreviousScoreOnlyAfterSavingReplacement() throws NostrCheckedException {
     GenericEventRecord saved = mock(GenericEventRecord.class);
     when(previous.getId()).thenReturn("previous");
     when(previous.getRelayTag()).thenReturn(Optional.of(new RelayTag(relay)));
@@ -81,7 +82,7 @@ class BadgeAwardReputationEventKindTypePluginTest {
   }
 
   @Test
-  void leavesPreviousScoreInPlaceWhenReplacementIsNotSaved() {
+  void leavesPreviousScoreInPlaceWhenReplacementIsNotSaved() throws NostrCheckedException {
     when(persistence.processIncomingEvent(replacement, relay)).thenReturn(Optional.empty());
 
     assertThrows(NostrException.class, () -> plugin.scoreAddedVotes(followSets, Map.of(address, List.of(firstVote)), relay));
@@ -89,7 +90,7 @@ class BadgeAwardReputationEventKindTypePluginTest {
   }
 
   @Test
-  void doesNotDeleteAnIdenticalReplacement() {
+  void doesNotDeleteAnIdenticalReplacement() throws NostrCheckedException {
     GenericEventRecord saved = mock(GenericEventRecord.class);
     when(previous.getId()).thenReturn("same");
     when(saved.getId()).thenReturn("same");
@@ -100,7 +101,7 @@ class BadgeAwardReputationEventKindTypePluginTest {
   }
 
   @Test
-  void appliesTwoNewVotesBeforePublishingOneReplacement() {
+  void appliesTwoNewVotesBeforePublishingOneReplacement() throws NostrCheckedException {
     CuratedBadgeAwardCanonicalEvent secondVote = mock(CuratedBadgeAwardCanonicalEvent.class);
     BadgeAwardReputationEvent finalScore = mock(BadgeAwardReputationEvent.class);
     GenericEventRecord saved = mock(GenericEventRecord.class);

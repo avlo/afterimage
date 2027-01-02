@@ -4,6 +4,7 @@ import com.prosilion.nostr.enums.Kind;
 import com.prosilion.nostr.event.GenericEventRecord;
 import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.KindTypeIF;
 import com.prosilion.superconductor.base.service.event.plugin.kind.type.SuperconductorKindType;
 import lombok.NonNull;
@@ -21,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @DirtiesContext(classMode = ClassMode.AFTER_EACH_TEST_METHOD)
 public abstract class BaseIntegrationTestCountDbResultsDirtiesContextFixtures extends BaseIntegrationTestDirtiesContextFixtures implements ExpectedZeroCountDefaultsIF {
   protected final Long since;
-  abstract protected List<GenericEventRecord> getAllFxn();
+  abstract protected List<GenericEventRecord> getAllFxn() throws NostrCheckedException;
   
   protected BiFunction<List<GenericEventRecord>, Kind, Integer> kindCountFxn = (genericEventRecords, kind) ->
      genericEventRecords.stream().map(GenericEventRecord::getKind).filter(kind::equals).toList().size();

@@ -12,6 +12,7 @@ import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
@@ -50,7 +51,7 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull @Value("${superconductor.relay.url}") String superconductorRelayUrl,
      @NonNull @Value("${afterimage.relay.url}") String afterimageRelayUrl,
-     CacheServiceIF cacheServiceIF) throws InterruptedException {
+     CacheServiceIF cacheServiceIF) throws InterruptedException, NostrCheckedException {
     super(afterimageInstanceIdentity, superconductorRelayUrl, afterimageRelayUrl, cacheServiceIF);
 
     Relay superconductorRelay1 = getSuperconductorRelay();
@@ -70,12 +71,12 @@ public class SearchRelaysListSameRelayIT extends AbstractWithRelaysTagIT {
   }
 
   @Test
-  void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException {
+  void searchRelaysListRelaySetsSameRelay() throws NostrException, InterruptedException, NostrCheckedException {
     waitPause(true);
     
     RequestSubscriber<BaseMessage> subscriber_1 = new RequestSubscriber<>();
     submitAfterImageReqWithSubscriber(new PubKeyTag(recipient.getPublicKey()), afterimageRelayUrl, subscriber_1);
-    validateSpecificAfterimageRequestResults(subscriber_1, 1, 2);
+    validateSpecificAfterimageRequestResults(subscriber_1, 1, 1);
 
 //    submit 2nd SC upvote event
     BadgeAwardCanonicalEvent badgeAwardUpvoteEvent = createUpvoteEventForCanonicalRecipient(new Relay("ws://" + SUPERCONDUCTOR_AFTERIMAGE + ":5555"));

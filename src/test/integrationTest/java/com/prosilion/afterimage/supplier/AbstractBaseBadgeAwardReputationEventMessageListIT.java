@@ -27,6 +27,7 @@ import com.prosilion.nostr.tag.ExternalIdentityTag;
 import com.prosilion.nostr.tag.PubKeyTag;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.user.PublicKey;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.RequestSubscriber;
@@ -63,9 +64,9 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
 
   abstract protected String getDefinitionEventRelayUrl();
 
-  abstract protected Supplier<List<GenericEventRecord>> getAllDeletedFxn();
+  abstract protected Supplier<List<GenericEventRecord>> getAllDeletedFxn() throws NostrCheckedException;
 
-  abstract protected void validateResidualDbEventCounts();
+  abstract protected void validateResidualDbEventCounts() throws NostrCheckedException;
 
   protected final BadgeDefinitionReputationEvent badgeDefinitionReputationEvent;
   CacheServiceIF cacheServiceIF;
@@ -74,7 +75,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
      @NonNull Identity afterimageInstanceIdentity,
      @NonNull String definitionEventRelayUrl,
      @NonNull String awardEventRelayUrl,
-     @NonNull CacheServiceIF cacheServiceIF) {
+     @NonNull CacheServiceIF cacheServiceIF) throws NostrCheckedException {
     super(afterimageInstanceIdentity);
     this.cacheServiceIF = cacheServiceIF;
 
@@ -94,20 +95,19 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
   }
 
   //  TODO: check (potential) overuse of services in console/debug (all 3 tests methods)
-  protected void setupBadgeDefinitionEvents(List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList) {
+  protected void setupBadgeDefinitionEvents(List<EventAttributesMap<BadgeDefinitionGenericEvent>> badgeDefinitionGenericEventList)
+     throws NostrCheckedException {
     List<BadgeDefinitionGenericEvent> eventList = EventAttributesMap.asEventList(badgeDefinitionGenericEventList);
-    eventList
-       .forEach(badgeDefinitionGenericEvent ->
-          assertTrue(
-             new NostrEventPublisher(definitionEventRelayUrl)
-                .send(
-                   new EventMessage(badgeDefinitionGenericEvent)).getFlag()));
+    for (BadgeDefinitionGenericEvent event : eventList) {
+      assertTrue(new NostrEventPublisher(definitionEventRelayUrl)
+         .send(new EventMessage(event)).getFlag());
+    }
 
     validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents();
   }
 
   @Test
-  void aSuperconductorEventsContainingRelayTagThenAfterimageReq() throws NostrException {
+  void aSuperconductorEventsContainingRelayTagThenAfterimageReq() throws NostrException, NostrCheckedException {
     createAndSubmitSuppliedParameterVoteEvent("1", createUpvoteEventForCanonicalRecipient(new Relay(getDefinitionEventRelayUrl())));
     createAndSubmitSuppliedParameterVoteEvent("1", createUpvoteEventForDifferentRecipient(new Relay(getDefinitionEventRelayUrl())));
     createAndSubmitSuppliedParameterVoteEvent("2", createUpvoteEventForCanonicalRecipient(new Relay(getDefinitionEventRelayUrl())));
@@ -178,9 +178,9 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
     return 2;
   }
 
-  abstract protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents();
+  abstract protected void validateSetupCorrectlyCreatedAndPersistedCurationSetsBadgeDefinitionEvents() throws NostrCheckedException;
 
-  abstract protected void createAndSubmitSuppliedParameterVoteEvent(String expectedScore, BadgeAwardCanonicalEvent event);
+  abstract protected void createAndSubmitSuppliedParameterVoteEvent(String expectedScore, BadgeAwardCanonicalEvent event) throws NostrCheckedException;
 
   protected BadgeAwardCanonicalEvent createUpvoteEventForCanonicalRecipient(Relay... relay) {
     return createUpvoteEvent(recipient.getPublicKey(), relay);
@@ -300,7 +300,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
        new Relay(getAwardEventRelay().getUrl()));
   }
 
-  protected List<EventIF> submitEventThenReqFilterValidation(BaseEvent event, String url, Filters filters) {
+  protected List<EventIF> submitEventThenReqFilterValidation(BaseEvent event, String url, Filters filters) throws NostrCheckedException {
 //  submit first Event to superconductor
     submitRelayEventWithDuration_backup(event, url);
 //  sanity check event submissions processed by superconductor
@@ -310,7 +310,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
     return getReceivedUpvoteCuratedEventIF(event, baseMessages);
   }
 
-  protected List<EventIF> submitEventThenReqFilterValidationWithDuration_backup(BaseEvent event, String url, Filters filters) {
+  protected List<EventIF> submitEventThenReqFilterValidationWithDuration_backup(BaseEvent event, String url, Filters filters) throws NostrCheckedException {
 //  submit first Event to superconductor
     submitRelayEventWithDuration_backup(event, url);
 //  sanity check event submissions processed by superconductor
@@ -323,24 +323,24 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
   abstract protected List<EventIF> getReceivedUpvoteCuratedEventIF(BaseEvent event, List<BaseMessage> baseMessages);
 
 
-  protected void submitEventThenReqFilterValidation(EventIF event, String url) {
+  protected void submitEventThenReqFilterValidation(EventIF event, String url) throws NostrCheckedException {
     assertEquals(true, new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()),
        Duration.ofSeconds(5)).getFlag());
   }
 
-  protected void submitRelayEventWithDuration_backup(EventIF event, String url) {
+  protected void submitRelayEventWithDuration_backup(EventIF event, String url) throws NostrCheckedException {
     Boolean flag = new NostrEventPublisher(url).send(new EventMessage(event.asGenericEventRecord()),
        Duration.ofSeconds(5)).getFlag();
     assertEquals(true, flag);
 //    TimeUnit.MILLISECONDS.sleep(Duration.ofSeconds(10).toMillis());
   }
 
-  protected void submitAimgEvent(EventIF eventIF) {
+  protected void submitAimgEvent(EventIF eventIF) throws NostrCheckedException {
     submitEventThenReqFilterValidation(eventIF, awardEventRelayUrl);
 //    TimeUnit.MILLISECONDS.sleep(1000);
   }
 
-  protected void submitAimgEventWithDuration_backup(EventIF eventIF) {
+  protected void submitAimgEventWithDuration_backup(EventIF eventIF) throws NostrCheckedException {
     submitRelayEventWithDuration_backup(eventIF, awardEventRelayUrl);
   }
 
@@ -348,7 +348,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
     return new ReqMessage(subscriberId, filters);
   }
 
-  protected List<EventIF> submitAfterImageReq(PubKeyTag recipientPubKeyTag, String url) {
+  protected List<EventIF> submitAfterImageReq(PubKeyTag recipientPubKeyTag, String url) throws NostrCheckedException {
     log.debug("query Aimg for badgeAwardUpvoteEvent:");
     List<BaseMessage> subscriber = new NostrSingleRequestService().send(
        createAfterImageReqMessage(
@@ -438,7 +438,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
     return equals;
   }
 
-  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, String expectedScore) {
+  protected List<EventIF> validateSpecificAfterimageRequestResults(RequestSubscriber<BaseMessage> subscriber, int count, String expectedScore) throws NostrCheckedException {
     return validateSpecificAfterimageRequestResults(
        getGenericEvents(
           subscriber.getItems()),
@@ -473,7 +473,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
        .toList();
   }
 
-  public void overridableValidateCorrectlyCreatedAndPersistedBadgeDefinitionEventVariants(BadgeDefinitionGenericEvent badgeDefinitionGenericEvent) {
+  public void overridableValidateCorrectlyCreatedAndPersistedBadgeDefinitionEventVariants(BadgeDefinitionGenericEvent badgeDefinitionGenericEvent) throws NostrCheckedException {
     List<EventIF> returnedEventIFs = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -489,7 +489,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
     assertTrue(eventIds.stream().anyMatch(badgeDefinitionGenericEvent.getId()::equals));
   }
 
-  public void overridableValidateCorrectlyCreatedAndPersistedFormulaEventVariant(List<FormulaEvent> formulaEventList) {
+  public void overridableValidateCorrectlyCreatedAndPersistedFormulaEventVariant(List<FormulaEvent> formulaEventList) throws NostrCheckedException {
     List<EventIF> returnedEventIFs = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -513,14 +513,11 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
           .toList()::contains));
   }
 
-  private List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(List<EventAttributesMap<FormulaEvent>> formulaEvents) {
-    formulaEvents.forEach(formulaEvent -> assertTrue(
-       new NostrEventPublisher(awardEventRelayUrl)
-          .send(
-             new EventMessage(formulaEvent.getEvent())
-             ,
-             Duration.ofSeconds(10)
-          ).getFlag()));
+  private List<EventAttributesMap<CuratedFormulaEvent>> setupFormulaEvents(List<EventAttributesMap<FormulaEvent>> formulaEvents) throws NostrCheckedException {
+    for (EventAttributesMap<FormulaEvent> formulaEvent : formulaEvents) {
+      assertTrue(new NostrEventPublisher(awardEventRelayUrl)
+         .send(new EventMessage(formulaEvent.getEvent()), Duration.ofSeconds(10)).getFlag());
+    }
 
     List<EventAttributesMap<CuratedFormulaEvent>> list = getDbCuratedFormulaEventList().stream()
        .map(curatedFormulaEvent ->
@@ -532,7 +529,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
     return list;
   }
 
-  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList() {
+  public List<CuratedFormulaEvent> getDbCuratedFormulaEventList() throws NostrCheckedException {
     List<EventIF> sanityCheckReturnedCuratedFormulaEventIFs = getEventIFs(
        new NostrSingleRequestService().send(
           new ReqMessage(
@@ -558,7 +555,7 @@ public abstract class AbstractBaseBadgeAwardReputationEventMessageListIT extends
        new CuratedFormulaEvent(eventIF.asGenericEventRecord())).toList();
   }
 
-  protected int getEventCountByKindIncludesDeletedEvents(Kind kind) {
+  protected int getEventCountByKindIncludesDeletedEvents(Kind kind) throws NostrCheckedException {
     List<GenericEventRecord> genericEventRecords = getAllDeletedFxn().get();
     return genericEventRecords.stream().map(GenericEventRecord::getKind)
        .filter(kind::equals).toList().size();

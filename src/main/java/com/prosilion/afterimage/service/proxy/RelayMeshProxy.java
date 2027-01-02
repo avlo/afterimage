@@ -8,12 +8,14 @@ import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.message.BaseMessage;
 import com.prosilion.nostr.message.EventMessage;
 import com.prosilion.nostr.message.ReqMessage;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.nostr.util.Util;
 import com.prosilion.subdivisions.client.reactive.MultiRelaySubscriptionsManager;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
 import lombok.NonNull;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.BaseSubscriber;
+import reactor.core.publisher.Operators;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -99,7 +101,7 @@ public class RelayMeshProxy implements RelayMeshProxyIF {
     drain.unlock();
   }
 
-  private void processIncoming(@NonNull EventIF eventIF, @NonNull Relay relay) {
+  private void processIncoming(@NonNull EventIF eventIF, @NonNull Relay relay) throws NostrCheckedException {
     log.info("**** RelayMeshProxy **** callback retrieved incoming...:\n  Kind[{}]: {}\ncontent:\n{}",
        eventIF.getKind().getValue(),
        eventIF.getKind().getName().toUpperCase(),
@@ -152,11 +154,18 @@ public class RelayMeshProxy implements RelayMeshProxyIF {
       var lock = callbacks.readLock();
       lock.lock();
       try {
-        if (!stopping) {
-          filterEventMessageEvent(message).ifPresent(event -> processIncoming(event, relay));
+        try {
+          if (!stopping) {
+            Optional<EventIF> event = filterEventMessageEvent(message);
+            if (event.isPresent()) {
+              processIncoming(event.get(), relay);
+            }
+          }
+        } finally {
+          lock.unlock();
         }
-      } finally {
-        lock.unlock();
+      } catch (NostrCheckedException error) {
+        onError(Operators.onOperatorError(upstream(), error, message, currentContext()));
       }
     }
 

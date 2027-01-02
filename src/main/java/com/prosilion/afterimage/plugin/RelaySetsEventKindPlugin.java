@@ -14,6 +14,7 @@ import com.prosilion.nostr.filter.Filters;
 import com.prosilion.nostr.filter.event.KindFilter;
 import com.prosilion.nostr.tag.RelaysTag;
 import com.prosilion.nostr.user.Identity;
+import com.prosilion.nostr.user.NostrCheckedException;
 import com.prosilion.superconductor.base.cache.CacheServiceIF;
 import com.prosilion.superconductor.base.service.event.plugin.EventPlugin;
 import com.prosilion.superconductor.base.service.event.plugin.kind.EventKindPluginIF;
@@ -36,7 +37,8 @@ public class RelaySetsEventKindPlugin extends AbstractRelayAnnouncementEventKind
   }
 
   @Override
-  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingRelaySetsEvent, @NonNull Relay relay) {
+  public Optional<GenericEventRecord> processIncomingEvent(@NonNull EventIF incomingRelaySetsEvent, @NonNull Relay relay)
+     throws NostrCheckedException {
     log.debug("inside processIncomingEvent(incomingRelaySetsEvent):\n  {}", incomingRelaySetsEvent.createPrettyPrintJson());
 
     filterOutUpstreamSearchRelayListEvents(incomingRelaySetsEvent.requireFirstTag(RelaysTag.class));
@@ -46,7 +48,8 @@ public class RelaySetsEventKindPlugin extends AbstractRelayAnnouncementEventKind
     return genericEventRecord;
   }
 
-  public Optional<RelaysTag> filterOutUpstreamSearchRelayListEvents(@NonNull RelaysTag remoteRelaysTag) {
+  public Optional<RelaysTag> filterOutUpstreamSearchRelayListEvents(@NonNull RelaysTag remoteRelaysTag)
+     throws NostrCheckedException {
     Optional<SearchRelaysListEvent> localSearchRelaysListOpt = mutedRelaysService.getLocalSearchRelaysList();
     Optional<MutedSearchRelaysListEvent> localMutedSearchRelaysListEventOpt = mutedRelaysService.getLocalMutedSearchRelaysEvent();
     Optional<RelaysTag> localMutedSearchRelaysListEventRelaysTagOpt = localMutedSearchRelaysListEventOpt.map(AbstractRelaysListEvent::getRelaysTag);
